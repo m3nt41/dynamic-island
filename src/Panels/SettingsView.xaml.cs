@@ -1,28 +1,51 @@
 using System;
-using System.Globalization;
 using System.Windows.Controls;
 
 namespace Cortex.Panels;
 
 public partial class SettingsView : UserControl
 {
-    bool updatingDock;
+    bool updatingPreferences;
+    IslandPreferences preferences;
 
-    public SettingsView() => InitializeComponent();
-
-    internal event Action<bool>? DockChanged;
-
-    internal void ShowDock(bool bottom)
+    internal SettingsView(IslandPreferences preferences)
     {
-        RestPreview.Text = DateTime.Now.ToString("HH:mm", CultureInfo.GetCultureInfo("es-ES"));
-        updatingDock = true;
-        DockPosition.SelectedIndex = bottom ? 1 : 0;
-        updatingDock = false;
+        this.preferences = preferences;
+        updatingPreferences = true;
+        InitializeComponent();
+        ShowPreferences(preferences);
     }
 
-    void ChangeDock(object sender, SelectionChangedEventArgs e)
+    internal event Action<IslandPreferences>? PreferencesChanged;
+
+    internal void ShowPreferences(IslandPreferences updated)
     {
-        if (!updatingDock && sender is ComboBox { SelectedIndex: >= 0 } position)
-            DockChanged?.Invoke(position.SelectedIndex == 1);
+        preferences = updated;
+        updatingPreferences = true;
+        DockPosition.SelectedIndex = updated.DockedAtBottom ? 1 : 0;
+        CompactContent.SelectedValue = updated.CompactContent;
+        ExpandedContent.SelectedValue = updated.ExpandedContent;
+        updatingPreferences = false;
+    }
+
+    internal void ShowClockPreview(DateTime now)
+    {
+        var (prefix, main) = IslandClock.Format(now, preferences.CompactContent);
+        RestPreview.Text = preferences.CompactContent == IslandContent.Empty ? "Vacía" : prefix + main;
+    }
+
+    void ChangePreferences(object sender, SelectionChangedEventArgs e)
+    {
+        if (updatingPreferences || DockPosition.SelectedIndex < 0
+            || CompactContent.SelectedValue is not IslandContent compact
+            || ExpandedContent.SelectedValue is not IslandContent expanded)
+            return;
+
+        PreferencesChanged?.Invoke(preferences with
+        {
+            DockedAtBottom = DockPosition.SelectedIndex == 1,
+            CompactContent = compact,
+            ExpandedContent = expanded
+        });
     }
 }

@@ -19,10 +19,12 @@
    StrokeDashCap="Round">
    <Path.Effect><DropShadowEffect Color="#65FFBC" ShadowDepth="0" BlurRadius="2"/></Path.Effect>
   </Path>
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="48,0,30,0">
-   <TextBlock x:Name="DateLabel" Foreground="#CCD5D8" VerticalAlignment="Center"/>
-   <TextBlock x:Name="TimeLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-  </StackPanel>
+  <Viewbox StretchDirection="DownOnly" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="48,0,30,0">
+   <StackPanel Orientation="Horizontal">
+    <TextBlock x:Name="DateLabel" Foreground="#CCD5D8" VerticalAlignment="Center"/>
+    <TextBlock x:Name="TimeLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   </StackPanel>
+  </Viewbox>
   <Ellipse HorizontalAlignment="Right" Margin="0,0,16,0" Width="6" Height="6" Fill="#ADFFCA">
    <Ellipse.Effect><DropShadowEffect Color="#ADFFCA" ShadowDepth="0" BlurRadius="7"/></Ellipse.Effect>
   </Ellipse>

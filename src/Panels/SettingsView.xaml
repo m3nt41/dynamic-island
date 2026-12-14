@@ -1,5 +1,6 @@
 <UserControl x:Class="Cortex.Panels.SettingsView"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:Cortex">
  <UserControl.Resources>
   <ResourceDictionary>
    <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="PanelTheme.xaml"/></ResourceDictionary.MergedDictionaries>
@@ -15,8 +16,8 @@
      </StackPanel>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Posición" Style="{StaticResource SettingRow}">
-     <ComboBox x:Name="DockPosition" SelectedIndex="0" Style="{StaticResource PanelSelect}"
-      SelectionChanged="ChangeDock" AutomationProperties.Name="Posición">
+     <ComboBox x:Name="DockPosition" Style="{StaticResource PanelSelect}"
+      SelectionChanged="ChangePreferences" AutomationProperties.Name="Posición">
       <ComboBoxItem Content="Arriba"/><ComboBoxItem Content="Abajo"/>
      </ComboBox>
     </HeaderedContentControl>
@@ -74,9 +75,13 @@
    </Expander.Header>
    <StackPanel>
     <HeaderedContentControl Header="Contenido habitual" Style="{StaticResource SettingRow}">
-     <ComboBox SelectedIndex="0" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Contenido habitual">
-      <ComboBoxItem Content="Hora"/><ComboBoxItem Content="Día"/><ComboBoxItem Content="Día y fecha"/>
-      <ComboBoxItem Content="Fecha y hora"/><ComboBoxItem Content="Nada"/>
+     <ComboBox x:Name="CompactContent" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Contenido habitual"
+      SelectedValuePath="Tag" SelectionChanged="ChangePreferences">
+      <ComboBoxItem Content="Hora" Tag="{x:Static local:IslandContent.Hour}"/>
+      <ComboBoxItem Content="Día" Tag="{x:Static local:IslandContent.Day}"/>
+      <ComboBoxItem Content="Día y fecha" Tag="{x:Static local:IslandContent.Date}"/>
+      <ComboBoxItem Content="Fecha y hora" Tag="{x:Static local:IslandContent.DateAndHour}"/>
+      <ComboBoxItem Content="Nada" Tag="{x:Static local:IslandContent.Empty}"/>
      </ComboBox>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Mostrar música al reproducir" Style="{StaticResource SettingRow}">
@@ -90,9 +95,13 @@
   <Expander Header="Vista ampliada" Style="{StaticResource SettingsGroup}">
    <StackPanel>
     <HeaderedContentControl Header="Reloj y calendario" Style="{StaticResource SettingRow}">
-     <ComboBox SelectedIndex="3" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Reloj y calendario">
-      <ComboBoxItem Content="Hora"/><ComboBoxItem Content="Día"/><ComboBoxItem Content="Día y fecha"/>
-      <ComboBoxItem Content="Fecha y hora"/><ComboBoxItem Content="Nada"/>
+     <ComboBox x:Name="ExpandedContent" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Reloj y calendario"
+      SelectedValuePath="Tag" SelectionChanged="ChangePreferences">
+      <ComboBoxItem Content="Hora" Tag="{x:Static local:IslandContent.Hour}"/>
+      <ComboBoxItem Content="Día" Tag="{x:Static local:IslandContent.Day}"/>
+      <ComboBoxItem Content="Día y fecha" Tag="{x:Static local:IslandContent.Date}"/>
+      <ComboBoxItem Content="Fecha y hora" Tag="{x:Static local:IslandContent.DateAndHour}"/>
+      <ComboBoxItem Content="Nada" Tag="{x:Static local:IslandContent.Empty}"/>
      </ComboBox>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Canción y reproducción" Style="{StaticResource SettingRow}">

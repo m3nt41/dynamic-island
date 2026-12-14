@@ -12,3 +12,9 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 2. Ocultación sin muesca en pantalla completa. Borde central durante 200 ms abre directamente expandida. Al salir contraer y ocultar. Transiciones directas de canción y mensaje sin destellos de fecha ni hora.
 3. Integrar sesiones multimedia de Windows (GSMTC) según disponibilidad del reproductor. Core Audio para volumen. Mantener altavoz oculto hasta expandir, barra con cerebro, margen vertical y captura durante arrastre. Sin flechas globales. Actualizar indicador por eventos.
 4. Probar varias pantallas y sesiones largas en Windows antes de distribuir.
+
+## Seguimiento
+
+- Fase 2.1 completada y publicada en `main`. Panel nativo y datos simulados.
+- Fase 2.2 completada. Posición, contenido en reposo y reloj y calendario de la vista ampliada se aplican y se recuperan al reiniciar.
+- Siguiente revisión visual pendiente. Contrastar la curva del borde superior izquierdo del cerebro con la referencia antes de retocar el trazado.

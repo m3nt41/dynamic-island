@@ -13,13 +13,15 @@ public partial class PanelWindow : Window
     const double DockOffset = 74;
     readonly FrameworkElement?[] views = new FrameworkElement[4];
     readonly RadioButton[] tabs;
+    IslandPreferences preferences;
     Rect workArea;
     bool bottom;
     int selected;
     int transition;
 
-    public PanelWindow()
+    internal PanelWindow(IslandPreferences preferences)
     {
+        this.preferences = preferences;
         InitializeComponent();
         tabs = [Music, FocusTab, Notices, Settings];
         ShowTab(0, false);
@@ -28,7 +30,7 @@ public partial class PanelWindow : Window
 
     internal bool IsOpen { get; private set; }
     internal event Action? Dismissed;
-    internal event Action<bool>? DockChanged;
+    internal event Action<IslandPreferences>? PreferencesChanged;
 
     internal void Place(Rect area, bool dockAtBottom)
     {
@@ -37,8 +39,6 @@ public partial class PanelWindow : Window
         Width = Math.Min(444, area.Width * .94) + 2 * ShadowMargin;
         MaxHeight = Math.Max(1, area.Height - DockOffset + ShadowMargin);
         MotionRoot.RenderTransformOrigin = new Point(.5, bottom ? 1 : 0);
-        if (views[3] is SettingsView settings)
-            settings.ShowDock(bottom);
         Align();
     }
 
@@ -63,6 +63,7 @@ public partial class PanelWindow : Window
             Show();
         Activate();
         Focus();
+        UpdateClockPreview(DateTime.Now);
 
         var duration = SystemParameters.ClientAreaAnimation ? 360 : 0;
         Animate(MotionRoot, OpacityProperty, wasVisible ? MotionRoot.Opacity : 0, 1, duration, .19, .83);
@@ -137,6 +138,7 @@ public partial class PanelWindow : Window
             ApplyTone(Color.FromRgb(173, 248, 216));
         MusicGlow.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         PageScroll.ScrollToTop();
+        UpdateClockPreview(DateTime.Now);
         MoveMarker(animate);
         var duration = animate && SystemParameters.ClientAreaAnimation ? 230 : 0;
         Animate(Page, OpacityProperty, 0, 1, duration, .2, .8);
@@ -152,10 +154,23 @@ public partial class PanelWindow : Window
 
     SettingsView CreateSettings()
     {
-        var settings = new SettingsView();
-        settings.ShowDock(bottom);
-        settings.DockChanged += value => DockChanged?.Invoke(value);
+        var settings = new SettingsView(preferences);
+        settings.PreferencesChanged += value => PreferencesChanged?.Invoke(value);
         return settings;
+    }
+
+    internal void ShowPreferences(IslandPreferences updated, DateTime now)
+    {
+        preferences = updated;
+        if (views[3] is SettingsView settings)
+            settings.ShowPreferences(updated);
+        UpdateClockPreview(now);
+    }
+
+    internal void UpdateClockPreview(DateTime now)
+    {
+        if (IsOpen && selected == 3 && views[3] is SettingsView settings)
+            settings.ShowClockPreview(now);
     }
 
     void ApplyTone(Color tone)

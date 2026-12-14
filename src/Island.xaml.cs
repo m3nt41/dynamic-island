@@ -17,17 +17,16 @@ public partial class Island : Window
     const uint SpiGetWorkArea = 0x0030;
     readonly DispatcherTimer minute = new();
     readonly DispatcherTimer collapse = new() { Interval = TimeSpan.FromMilliseconds(180) };
-    readonly CultureInfo spanish = CultureInfo.GetCultureInfo("es-ES");
+    IslandPreferences preferences = IslandPreferences.Load();
     bool expanded;
-    bool dockedAtBottom;
     PanelWindow? panel;
     OutsideClickMonitor? outsideClicks;
 
     public Island()
     {
         InitializeComponent();
-        Position(false);
-        DpiChanged += (_, _) => Dispatcher.InvokeAsync(() => Position(dockedAtBottom), DispatcherPriority.Loaded);
+        Position();
+        DpiChanged += (_, _) => Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
         Pill.SizeChanged += (_, _) => DrawProfile();
         DrawProfile();
         minute.Tick += (_, _) => UpdateClock();
@@ -50,10 +49,18 @@ public partial class Island : Window
     void UpdateClock()
     {
         var now = DateTime.Now;
-        TimeLabel.Text = now.ToString("HH:mm", spanish);
-        DateLabel.Text = expanded ? now.ToString("ddd d MMM", spanish) + "   │   " : "";
+        RenderClock(now);
+        panel?.UpdateClockPreview(now);
         minute.Interval = TimeSpan.FromMilliseconds(60010 - now.Second * 1000 - now.Millisecond);
         minute.Start();
+    }
+
+    void RenderClock(DateTime now)
+    {
+        var content = expanded ? preferences.ExpandedContent : preferences.CompactContent;
+        var (prefix, main) = IslandClock.Format(now, content);
+        DateLabel.Text = prefix;
+        TimeLabel.Text = main;
     }
 
     void ResizeIsland(bool open)
@@ -78,7 +85,7 @@ public partial class Island : Window
             BrainPulse.BeginAnimation(OpacityProperty, null);
             BrainPulse.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
         }
-        UpdateClock();
+        RenderClock(DateTime.Now);
     }
 
     void PlayBrainPulse()
@@ -97,9 +104,9 @@ public partial class Island : Window
         BrainPulse.BeginAnimation(OpacityProperty, fade);
     }
 
-    void Position(bool bottom)
+    void Position()
     {
-        dockedAtBottom = bottom;
+        var bottom = preferences.DockedAtBottom;
         var area = GetWorkArea();
         Left = area.Left + (area.Width - Width) / 2;
         Top = bottom ? area.Bottom - Height - 16 : area.Top + 16;
@@ -160,7 +167,7 @@ public partial class Island : Window
 
         if (panel is null)
         {
-            panel = new PanelWindow { Owner = this };
+            panel = new PanelWindow(preferences) { Owner = this };
             outsideClicks ??= new OutsideClickMonitor(Dispatcher, DismissOnOutsideClick);
             panel.Dismissed += PanelDismissed;
             panel.Deactivated += (_, _) => Dispatcher.InvokeAsync(() =>
@@ -168,13 +175,13 @@ public partial class Island : Window
                 if (outsideClicks?.IsListening != true && !IsActive && panel is { IsActive: false } inactive)
                     inactive.Dismiss();
             }, DispatcherPriority.ContextIdle);
-            panel.DockChanged += Position;
+            panel.PreferencesChanged += ChangePreferences;
             panel.Closed += (_, _) => { panel = null; PanelDismissed(); };
         }
 
         collapse.Stop();
         ResizeIsland(true);
-        panel.OpenAt(GetWorkArea(), dockedAtBottom);
+        panel.OpenAt(GetWorkArea(), preferences.DockedAtBottom);
         outsideClicks!.Start();
     }
 
@@ -205,7 +212,22 @@ public partial class Island : Window
         }
     }
 
-    void Up(object sender, RoutedEventArgs e) => Position(false);
-    void Down(object sender, RoutedEventArgs e) => Position(true);
+    void ChangePreferences(IslandPreferences updated)
+    {
+        if (updated == preferences)
+            return;
+
+        var moved = updated.DockedAtBottom != preferences.DockedAtBottom;
+        preferences = updated;
+        if (moved)
+            Position();
+        var now = DateTime.Now;
+        RenderClock(now);
+        panel?.ShowPreferences(preferences, now);
+        preferences.Save();
+    }
+
+    void Up(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = false });
+    void Down(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = true });
     void ExitApp(object sender, RoutedEventArgs e) => Close();
 }

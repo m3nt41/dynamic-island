@@ -26,12 +26,15 @@ public partial class Island : Window
     bool expanded;
     bool hiding;
     bool closing;
+    bool revealedFromTray;
     PanelWindow? panel;
     string? playingTrack;
     IslandNotice? notice;
 
     bool ShouldHide => preferences.VisibilityMode == IslandVisibility.Automatic ||
         (preferences.VisibilityMode == IslandVisibility.Smart && !fullscreenBounds.IsEmpty);
+
+    internal bool HiddenInTray { get; private set; }
 
     public Island()
     {
@@ -67,7 +70,7 @@ public partial class Island : Window
                 (ShouldHide && pointer.IsAtEdge))
                 return;
 
-            if (!ShouldHide)
+            if (!ShouldHide || revealedFromTray)
                 ResizeIsland(false);
             else
             {
@@ -78,7 +81,7 @@ public partial class Island : Window
         edgeDwell.Tick += (_, _) =>
         {
             edgeDwell.Stop();
-            if (!closing && ShouldHide && !IsVisible && pointer.IsAtEdge)
+            if (!closing && !HiddenInTray && ShouldHide && !IsVisible && pointer.IsAtEdge)
             {
                 ResizeIsland(true, animateWidth: false);
                 Show();
@@ -235,7 +238,9 @@ public partial class Island : Window
         var wasFullscreen = !fullscreenBounds.IsEmpty;
         fullscreenBounds = bounds;
         edgeDwell.Stop();
-        if (ShouldHide && !bounds.IsEmpty && !wasFullscreen)
+        if (HiddenInTray)
+            return;
+        if (ShouldHide && !revealedFromTray && !bounds.IsEmpty && !wasFullscreen)
         {
             panel?.Dismiss(animate: false);
             Pill.ContextMenu.IsOpen = false;
@@ -269,13 +274,45 @@ public partial class Island : Window
     {
         if (closing || !hiding || !ShouldHide)
             return;
+        HideIsland();
+    }
+
+    internal void HideInTray()
+    {
+        if (closing || HiddenInTray)
+            return;
+        HiddenInTray = true;
+        revealedFromTray = false;
+        Pill.ContextMenu.IsOpen = false;
+        panel?.Dismiss(animate: false);
+        HideIsland();
+    }
+
+    internal void ShowFromTray()
+    {
+        if (closing)
+            return;
+        HiddenInTray = false;
+        // Una solicitud explícita deja la isla a la vista hasta que se use.
+        revealedFromTray = ShouldHide;
+        edgeDwell.Stop();
+        if (ShouldHide)
+            collapse.Stop();
+        RestoreVisibleIsland();
+        Position();
+    }
+
+    void HideIsland()
+    {
         hiding = false;
         collapse.Stop();
+        edgeDwell.Stop();
         minute.Stop();
         CloseVolumeTray();
         Hide();
         ClearNotice();
         ResizeIsland(false, animateWidth: false);
+        Pill.BeginAnimation(WidthProperty, null);
         WatchPointer();
     }
 
@@ -283,6 +320,11 @@ public partial class Island : Window
     {
         if (closing)
             return;
+        if (HiddenInTray)
+        {
+            pointer.Stop();
+            return;
+        }
         var edge = Rect.Empty;
         if (ShouldHide && PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
         {
@@ -309,7 +351,7 @@ public partial class Island : Window
 
     void EdgeChanged(bool inside)
     {
-        if (closing || !ShouldHide)
+        if (closing || HiddenInTray || !ShouldHide)
             return;
         if (!inside)
         {
@@ -334,6 +376,7 @@ public partial class Island : Window
     {
         if (!IsVisible)
             return;
+        revealedFromTray = false;
         collapse.Stop();
         hiding = false;
         ResizeIsland(true);
@@ -349,7 +392,7 @@ public partial class Island : Window
 
     void ScheduleCollapse()
     {
-        if (!closing && !Pill.ContextMenu.IsOpen && panel?.IsOpen != true)
+        if (!closing && !HiddenInTray && !Pill.ContextMenu.IsOpen && panel?.IsOpen != true)
             collapse.Start();
     }
 
@@ -463,6 +506,7 @@ public partial class Island : Window
             Position();
         if (visibilityChanged)
         {
+            revealedFromTray = false;
             edgeDwell.Stop();
             if (ShouldHide)
                 ScheduleCollapse();
@@ -478,6 +522,7 @@ public partial class Island : Window
 
     void Up(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = false });
     void Down(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = true });
+    void HideFromMenu(object sender, RoutedEventArgs e) => HideInTray();
     void ExitApp(object sender, RoutedEventArgs e) =>
         Dispatcher.InvokeAsync(() => Application.Current.Shutdown(), DispatcherPriority.Normal);
 }

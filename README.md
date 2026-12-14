@@ -29,4 +29,15 @@ En **Ajustes → Comportamiento → Visibilidad**, **Inteligente** oculta la isl
 
 Cuando la isla esté oculta, mantén el cursor 200 ms en el centro del borde donde está anclada para mostrarla directamente expandida. Para cerrar la aplicación, abre el menú de la isla con el botón derecho y elige **Salir de Cortex**.
 
+## Bandeja y barra de tareas
+
+Elige **Ocultar en la bandeja** en el menú de la isla para que deje de aparecer al acercarte al borde. Haz clic en el icono de **Cortex** en la bandeja para recuperarla, o abre el menú de ese icono para mostrarla, ocultarla o salir. Si Windows coloca el icono entre los ocultos, búscalo bajo la flecha de la bandeja. Al abrir Cortex de nuevo, se muestra la isla de la instancia en ejecución.
+
+Para instalar una copia por usuario y crear su acceso en Inicio en Windows x64, publica desde la raíz del proyecto y ejecuta el instalador. En Windows ARM64, usa `win-arm64`. Cierra la copia instalada antes de actualizarla.
+
+    dotnet publish src/Cortex.csproj -c Release -r win-x64 --self-contained -o obj/cortex-release
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Install-Cortex.ps1 -PublishDirectory obj/cortex-release
+
+En **Inicio**, busca **Cortex** y elige **Anclar a la barra de tareas** con el botón derecho. El acceso apunta a la instalación local y sirve tanto para iniciar Cortex como para recuperar la isla.
+
 El material independiente del logotipo se conserva localmente. El proyecto compila desde GitHub y usa `src/Cortex.ico` cuando el archivo está presente.

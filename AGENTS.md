@@ -21,6 +21,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Pantalla completa completada. Ocultación sin muesca, reaparición expandida desde el borde, contracción al salir y cambios directos entre pistas y avisos de prueba. Verificado en ambos anclajes del monitor principal.
 - Multimedia y volumen completados. GSMTC recibe datos y envía órdenes al reproductor activo. Core Audio sincroniza el volumen y el silencio de la salida multimedia. Release verificado con una sesión silenciosa y con metadatos de una sesión real.
 - Ronda de controles completada. Salir de Cortex cierra la aplicación con el panel abierto. Enfoque inicia, pausa y reinicia, y los avisos de prueba se pueden vaciar. Los tres modos de visibilidad y los dos anclajes pasaron las pruebas cortas en Release.
+- Bandeja y acceso de Inicio completados. La ocultación manual desactiva la detección del borde hasta mostrar Cortex. El acceso de Inicio recupera la instancia en ejecución y se puede anclar manualmente desde Windows. Release x64 autónomo verificado con el acceso instalado y una prueba de la bandeja en modo Automática.
 
 ## Punto de reanudación de multimedia
 

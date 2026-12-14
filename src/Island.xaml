@@ -1,6 +1,6 @@
 <Window x:Class="Cortex.Island" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:ui="clr-namespace:Cortex.Panels"
- Title="Cortex" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ResizeMode="NoResize" ShowActivated="False" Width="449" Height="51" FontFamily="Segoe UI" Foreground="White" PreviewKeyDown="HandlePanelKey">
+ Title="Cortex" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ResizeMode="NoResize" ShowActivated="False" ShowInTaskbar="False" Width="449" Height="51" FontFamily="Segoe UI" Foreground="White" PreviewKeyDown="HandlePanelKey">
  <Window.Resources><ResourceDictionary Source="Panels/PanelTheme.xaml"/></Window.Resources>
  <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="220" Height="36" x:Name="Pill" Background="#01000000" MouseEnter="Expand" MouseLeave="Leave" MouseLeftButtonUp="TogglePanel">
   <Grid.LayoutTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3"/></Grid.LayoutTransform>
@@ -9,6 +9,7 @@
     <MenuItem Header="Arriba" Click="Up"/>
     <MenuItem Header="Abajo" Click="Down"/>
     <Separator/>
+    <MenuItem Header="Ocultar en la bandeja" Click="HideFromMenu"/>
     <MenuItem Header="Salir de Cortex" Click="ExitApp"/>
    </ContextMenu>
   </Grid.ContextMenu>

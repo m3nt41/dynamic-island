@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -12,11 +13,14 @@ namespace Cortex.Panels;
 public partial class MusicView : UserControl
 {
     internal static readonly Color Tone = Color.FromRgb(175, 245, 212);
+    const double TimelineTolerance = .5;
     readonly WindowsMediaSessions media;
     readonly SystemVolume volume;
-    readonly DispatcherTimer progress = new() { Interval = TimeSpan.FromSeconds(1) };
+    readonly DispatcherTimer progress = new();
     readonly Brush coverFallback;
     MediaSessionState state = new();
+    long positionTimestamp = Stopwatch.GetTimestamp();
+    double positionAtTimestamp, playbackRate;
     bool updatingSeek, seeking, updatingVolume;
 
     internal MusicView(WindowsMediaSessions media, SystemVolume volume)
@@ -26,8 +30,12 @@ public partial class MusicView : UserControl
         InitializeComponent();
         coverFallback = (Brush)FindResource("Cover0");
         progress.Tick += (_, _) => RefreshProgress();
-        IsVisibleChanged += (_, _) => SyncProgressTimer();
-        Seek.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler((_, _) => seeking = true));
+        IsVisibleChanged += (_, _) => RefreshProgress();
+        Seek.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler((_, _) =>
+        {
+            seeking = true;
+            progress.Stop();
+        }));
         Seek.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(FinishSeek));
         ShowMedia(media.State);
         ShowVolume(volume.State);
@@ -37,6 +45,7 @@ public partial class MusicView : UserControl
     {
         if (state.Source != updated.Source || state.Title != updated.Title || state.Cover != updated.Cover || Cover.Background is null)
             Cover.Background = updated.Cover is null ? coverFallback : new ImageBrush(updated.Cover) { Stretch = Stretch.UniformToFill };
+        SyncTimeline(updated);
         state = updated;
         SourceLabel.Text = updated.AppName.Length == 0 ? "WINDOWS" : updated.AppName;
         TrackName.Text = updated.Title.Length == 0
@@ -51,7 +60,7 @@ public partial class MusicView : UserControl
         Repeat.IsEnabled = updated.CanRepeat;
         Repeat.IsChecked = updated.Repeating;
         Seek.IsEnabled = updated.CanSeek;
-        SyncProgressTimer();
+        RefreshProgress();
     }
 
     internal void ShowVolume(VolumeState? current)
@@ -70,33 +79,58 @@ public partial class MusicView : UserControl
     internal static string VolumeIcon(VolumeState? state) => state is null || state.AudibleLevel == 0
         ? "MuteIcon" : state.AudibleLevel < .5f ? "LowVolumeIcon" : "VolumeIcon";
 
-    void SyncProgressTimer()
+    void SyncTimeline(MediaSessionState updated)
     {
-        progress.IsEnabled = IsVisible && state.Playing && state.Duration > TimeSpan.Zero;
-        RefreshProgress();
+        var now = Stopwatch.GetTimestamp();
+        var rate = updated.Playing && double.IsFinite(updated.Rate) ? updated.Rate : 0;
+        var position = updated.Position.TotalSeconds;
+        if (updated.UpdatedAt != default)
+            position += Math.Max(0, (DateTimeOffset.UtcNow - updated.UpdatedAt).TotalSeconds) * rate;
+
+        if (rate != 0 && rate == playbackRate && state.Source == updated.Source &&
+            state.Title == updated.Title && state.Artist == updated.Artist && state.Duration == updated.Duration &&
+            Math.Abs(position - PlaybackPosition(now)) < TimelineTolerance)
+            return;
+
+        // Los pequeños desfases de los informes de Windows no reinician el segundo visible.
+        positionTimestamp = now;
+        positionAtTimestamp = position;
+        playbackRate = rate;
     }
+
+    double PlaybackPosition(long now) => positionAtTimestamp + Stopwatch.GetElapsedTime(positionTimestamp, now).TotalSeconds * playbackRate;
 
     void RefreshProgress()
     {
+        progress.Stop();
         if (seeking)
             return;
-        var elapsed = state.Position.TotalSeconds;
         var total = Math.Max(0, state.Duration.TotalSeconds);
-        if (state.Playing && state.UpdatedAt != default && double.IsFinite(state.Rate))
-            elapsed += Math.Max(0, (DateTimeOffset.UtcNow - state.UpdatedAt).TotalSeconds) * state.Rate;
+        var elapsed = Math.Clamp(PlaybackPosition(Stopwatch.GetTimestamp()), 0, total);
 
         updatingSeek = true;
         Seek.Maximum = total > 0 ? total : 1;
-        Seek.Value = Math.Clamp(elapsed, 0, total);
+        Seek.Value = elapsed;
         updatingSeek = false;
         ShowPosition();
+
+        if (!IsVisible || total == 0 || playbackRate == 0 ||
+            (playbackRate > 0 ? elapsed >= total : elapsed <= 0))
+            return;
+
+        var second = Math.Floor(elapsed);
+        var boundary = playbackRate > 0 ? Math.Min(second + 1, total) : second;
+        progress.Interval = TimeSpan.FromSeconds(Math.Clamp((boundary - elapsed) / playbackRate, .015, 1));
+        progress.Start();
     }
 
     void ShowPosition()
     {
         var durationKnown = state.Duration > TimeSpan.Zero;
-        Elapsed.Text = durationKnown ? FormatDuration(Seek.Value) : "—";
-        Remaining.Text = durationKnown ? "−" + FormatDuration(Math.Max(0, state.Duration.TotalSeconds - Seek.Value)) : "—";
+        var elapsedSeconds = Math.Floor(Seek.Value);
+        var total = state.Duration.TotalSeconds;
+        Elapsed.Text = durationKnown ? FormatDuration(elapsedSeconds) : "—";
+        Remaining.Text = durationKnown ? "−" + FormatDuration(Seek.Value >= total ? 0 : Math.Ceiling(total) - elapsedSeconds) : "—";
     }
 
     static string FormatDuration(double seconds)
@@ -123,7 +157,11 @@ public partial class MusicView : UserControl
     {
         seeking = false;
         if (!e.Canceled && Seek.IsEnabled)
+        {
             await media.SeekAsync(TimeSpan.FromSeconds(Seek.Value));
+            if (!seeking)
+                RefreshProgress();
+        }
         else
             RefreshProgress();
     }

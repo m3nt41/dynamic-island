@@ -13,6 +13,12 @@
      </Setter.Value>
     </Setter>
    </Style>
+   <LinearGradientBrush x:Key="QuickLowerFill" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#111418"/><GradientStop Color="#171B1F" Offset="1"/>
+   </LinearGradientBrush>
+   <LinearGradientBrush x:Key="QuickUpperFill" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#292E32"/><GradientStop Color="#171B1F" Offset="1"/>
+   </LinearGradientBrush>
    <Style x:Key="QuickButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
     <Setter Property="Width" Value="30"/>
     <Setter Property="Height" Value="28"/>
@@ -56,8 +62,17 @@
   AllowsTransparency="True" StaysOpen="True">
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <Border x:Name="QuickBar" Style="{StaticResource QuickSurface}" MinWidth="146" Height="31" CornerRadius="16"
+   <Grid x:Name="QuickBar" Width="188" Height="30"
     MouseEnter="KeepQuickControlsOpen" MouseLeave="Leave">
+    <Path x:Name="QuickBarSurface" Fill="{StaticResource QuickLowerFill}" StrokeThickness=".7"
+     RenderTransformOrigin=".5,.5" Data="M0,0 C8,0 12,3 17,8 L33,24 Q39,30 48,30 H140 Q149,30 155,24 L171,8 C176,3 180,0 188,0">
+     <Path.Stroke>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+       <GradientStop Color="#00FFFFFF"/><GradientStop Color="#45FFFFFF" Offset=".14"/>
+      </LinearGradientBrush>
+     </Path.Stroke>
+     <Path.RenderTransform><ScaleTransform x:Name="QuickBarFlip"/></Path.RenderTransform>
+    </Path>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
      <Button x:Name="QuickPrevious" Style="{StaticResource QuickButton}" Click="QuickPreviousTrack"
       AutomationProperties.Name="Anterior" ToolTip="Anterior">
@@ -79,7 +94,7 @@
       <ui:PanelIcon x:Name="SpeakerGlyph" Data="{StaticResource VolumeIcon}" Foreground="#D5DFE2" Width="17" Height="17"/>
      </Button>
     </StackPanel>
-   </Border>
+   </Grid>
    <Border x:Name="VolumeTray" Grid.Row="1" Style="{StaticResource QuickSurface}" Width="112" Height="25" Padding="10,0"
     HorizontalAlignment="Center" CornerRadius="13" Visibility="Collapsed"
     MouseEnter="KeepQuickControlsOpen" MouseLeave="Leave">

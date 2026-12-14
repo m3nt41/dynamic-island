@@ -98,11 +98,17 @@ public partial class Island
         Grid.SetRow(QuickBar, bottom ? 1 : 0);
         Grid.SetRow(VolumeTray, bottom ? 0 : 1);
         VolumeTray.Margin = bottom ? new Thickness(0, 0, 0, 4) : new Thickness(0, 4, 0, 0);
+        QuickBarFlip.ScaleY = bottom ? -1 : 1;
+        QuickBarSurface.Fill = (Brush)FindResource(bottom ? "QuickUpperFill" : "QuickLowerFill");
     }
 
     CustomPopupPlacement[] PlaceQuickControls(Size popup, Size target, Point offset)
     {
-        var y = preferences.DockedAtBottom ? -popup.Height - 4 : target.Height + 4;
+        var bottom = preferences.DockedAtBottom;
+        var edge = Pill.TranslatePoint(new Point(0, bottom ? 0 : Pill.ActualHeight), IslandSurface).Y;
+        var scale = VisualTreeHelper.GetDpi(IslandSurface).DpiScaleY;
+        // Solapa el trazo inferior o superior de la cápsula para que forme un solo contorno.
+        var y = bottom ? (edge + 1.5) * scale - popup.Height : (edge - 1.5) * scale;
         return [new(new Point((target.Width - popup.Width) / 2, y), PopupPrimaryAxis.Horizontal)];
     }
 

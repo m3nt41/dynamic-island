@@ -54,9 +54,14 @@
     <TextBlock x:Name="TimeLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </StackPanel>
   </Viewbox>
-  <Ellipse x:Name="StatusLamp" HorizontalAlignment="Right" Margin="0,0,16,0" Width="6" Height="6" Fill="#ADFFCA">
-   <Ellipse.Effect><DropShadowEffect Color="#ADFFCA" ShadowDepth="0" BlurRadius="7"/></Ellipse.Effect>
-  </Ellipse>
+  <Path x:Name="StatusLamp" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0"
+   Width="12" Height="12" Stretch="Uniform" IsHitTestVisible="False"
+   Stroke="#ADFFCA" StrokeThickness=".85" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+   Data="M5.15,2.1 C5.15,.8 4.5,.4 3.8,.55 C3.24,.67 2.89,1.1 2.77,1.67 C1.82,1.73 1.23,2.49 1.26,3.42 C.51,3.78 .33,4.61 .55,5.38 C.12,6.16 .46,7.15 1.19,7.61 C1.41,9.12 2.27,10.08 3.59,10.08 C4.6,10.08 5.15,9.35 5.15,8.3 Z
+         M6.85,2.1 C6.85,.8 7.5,.4 8.2,.55 C8.76,.67 9.11,1.1 9.23,1.67 C10.18,1.73 10.77,2.49 10.74,3.42 C11.49,3.78 11.67,4.61 11.45,5.38 C11.88,6.16 11.54,7.15 10.81,7.61 C10.59,9.12 9.73,10.08 8.41,10.08 C7.4,10.08 6.85,9.35 6.85,8.3 Z
+         M2.45,4.15 C3.35,4.22 3.79,5.05 3.4,5.72 M9.55,4.15 C8.65,4.22 8.21,5.05 8.6,5.72">
+   <Path.Effect><DropShadowEffect Color="#ADFFCA" ShadowDepth="0" BlurRadius="4" Opacity=".65"/></Path.Effect>
+  </Path>
  </Grid>
  <Popup x:Name="QuickPopup" Placement="Custom" PlacementTarget="{Binding ElementName=IslandSurface}"
   AllowsTransparency="True" StaysOpen="True">

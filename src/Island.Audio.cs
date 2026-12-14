@@ -45,7 +45,7 @@ public partial class Island
                 var color = state.Playing ? Color.FromRgb(119, 190, 255) : Color.FromRgb(173, 255, 202);
                 var brush = new SolidColorBrush(color);
                 brush.Freeze();
-                StatusLamp.Fill = brush;
+                StatusLamp.Stroke = brush;
                 var glow = (DropShadowEffect)StatusLamp.Effect.CloneCurrentValue();
                 glow.Color = color;
                 glow.Freeze();

@@ -38,6 +38,7 @@ public partial class Island
                 glow.Color = color;
                 glow.Freeze();
                 StatusLamp.Effect = glow;
+                UpdateStatusLamp();
             }
             panel?.ShowMedia(state);
             if (IsVisible)
@@ -63,6 +64,12 @@ public partial class Island
         CloseVolumeTray();
         systemVolume.Dispose();
         media.Dispose();
+    }
+
+    void UpdateStatusLamp()
+    {
+        StatusLamp.Visibility = preferences.ShowStatusLamp ? Visibility.Visible : Visibility.Collapsed;
+        panel?.ShowPlaybackIndicator(playbackIndicator);
     }
 
     void UpdateSpeaker()
@@ -121,6 +128,8 @@ public partial class Island
 
     void VolumePopupChanged(object? sender, EventArgs e)
     {
+        if (closing)
+            return;
         if (panel?.IsVisible == true)
             panel.Place(GetWorkArea(), preferences.DockedAtBottom, VolumePopup.IsOpen);
         WatchPointer();

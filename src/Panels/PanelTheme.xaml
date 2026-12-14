@@ -98,19 +98,14 @@
    <Setter.Value>
     <ControlTemplate TargetType="Slider">
      <Grid Background="Transparent">
-      <Border x:Name="Rail" Height="4" CornerRadius="8" Background="#30FFFFFF"/>
+      <Border Height="4" CornerRadius="8" Background="#30FFFFFF"/>
       <Track x:Name="PART_Track" VerticalAlignment="Center">
        <Track.DecreaseRepeatButton>
         <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
          <RepeatButton.Template>
           <ControlTemplate TargetType="RepeatButton">
-           <Grid Background="Transparent"><Border x:Name="Progress" Height="4" CornerRadius="8"
+           <Grid Background="Transparent"><Border Height="4" CornerRadius="8"
             Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/></Grid>
-           <ControlTemplate.Triggers>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="SettingScale">
-             <Setter TargetName="Progress" Property="Height" Value="17"/>
-            </DataTrigger>
-           </ControlTemplate.Triggers>
           </ControlTemplate>
          </RepeatButton.Template>
         </RepeatButton>
@@ -132,9 +127,6 @@
             <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="{StaticResource VolumeBrain}">
              <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
             </DataTrigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="SettingScale">
-             <Setter TargetName="Dot" Property="Fill" Value="#EDFDF6"/>
-            </DataTrigger>
            </ControlTemplate.Triggers>
           </ControlTemplate>
          </Thumb.Template>
@@ -146,11 +138,6 @@
       <Trigger Property="Tag" Value="{StaticResource VolumeBrain}">
        <Setter TargetName="Knob" Property="Width" Value="20"/>
        <Setter TargetName="Knob" Property="Height" Value="18"/>
-      </Trigger>
-      <Trigger Property="Tag" Value="SettingScale">
-       <Setter TargetName="Rail" Property="Height" Value="17"/>
-       <Setter TargetName="Knob" Property="Width" Value="12"/>
-       <Setter TargetName="Knob" Property="Height" Value="12"/>
       </Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>

@@ -18,6 +18,7 @@ public partial class PanelWindow : Window
     IslandPreferences preferences;
     Rect workArea;
     bool bottom;
+    bool musicPlaying;
     double dockOffset = 74;
     int selected;
     int transition;
@@ -181,8 +182,16 @@ public partial class PanelWindow : Window
     SettingsView CreateSettings()
     {
         var settings = new SettingsView(preferences);
+        settings.ShowPlaybackIndicator(musicPlaying);
         settings.PreferencesChanged += value => PreferencesChanged?.Invoke(value);
         return settings;
+    }
+
+    internal void ShowPlaybackIndicator(bool playing)
+    {
+        musicPlaying = playing;
+        if (views[3] is SettingsView settings)
+            settings.ShowPlaybackIndicator(playing);
     }
 
     internal void ShowPreferences(IslandPreferences updated, DateTime now)

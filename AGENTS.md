@@ -11,7 +11,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 1. Abrir el panel con clic. Migrar Música, Enfoque, Avisos y Ajustes y persistir preferencias. Preservar la elección de contenido en reposo y evitar cortes de letras. Sin importar audio ni ajustes de velocidad.
 2. Ocultación sin muesca en pantalla completa. Borde central durante 200 ms abre directamente expandida. Al salir contraer y ocultar. Transiciones directas de canción y mensaje sin destellos de fecha ni hora.
 3. Integrar sesiones multimedia de Windows (GSMTC) según disponibilidad del reproductor. Core Audio para volumen. Mantener altavoz oculto hasta expandir, barra con cerebro, margen vertical y captura durante arrastre. Sin flechas globales. Actualizar indicador por eventos.
-4. Probar varias pantallas y sesiones largas en Windows antes de distribuir.
+4. Revisar los controles nativos, el cierre y la ocultación automática. Dejar las sesiones largas para más adelante.
 
 ## Seguimiento
 
@@ -20,10 +20,14 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Revisión visual del cerebro completada. El entrante superior izquierdo coincide con el SVG en reposo y expandido. La comparación al 100, 125 y 150 % no mostró recorte de la ventana ni diferencias de contorno en esa zona. Se conserva el trazado aprobado.
 - Pantalla completa completada. Ocultación sin muesca, reaparición expandida desde el borde, contracción al salir y cambios directos entre pistas y avisos de prueba. Verificado en ambos anclajes del monitor principal.
 - Multimedia y volumen completados. GSMTC recibe datos y envía órdenes al reproductor activo. Core Audio sincroniza el volumen y el silencio de la salida multimedia. Release verificado con una sesión silenciosa y con metadatos de una sesión real.
-- Siguiente etapa funcional. Probar varias pantallas y sesiones largas de Windows antes de distribuir.
+- Ronda de controles completada. Salir de Cortex cierra la aplicación con el panel abierto. Enfoque inicia, pausa y reinicia, y los avisos de prueba se pueden vaciar. Los tres modos de visibilidad y los dos anclajes pasaron las pruebas cortas en Release.
 
 ## Punto de reanudación de multimedia
 
 - Base de la etapa multimedia: `35ae3e3` en `main`. Release pasó en Windows con ambos anclajes, panel, preferencias y pantalla completa. La muestra con la isla oculta registró 0 ms de CPU en 12 s.
 - En esa base el reproductor y el volumen eran simulados. La integración posterior usa notificaciones de GSMTC y Core Audio.
 - Se comprobó el cambio externo de volumen y la escritura desde el tirador de la isla; el volumen previo quedó restaurado. Los estados sin sesión y sin salida se probaron en WPF sin desconectar el hardware.
+
+## Cierre de cada sesión
+
+- Al terminar, cerrar Cortex y las ventanas, reproductores de prueba, servidores y procesos de compilación iniciados para la sesión, salvo que el usuario pida dejarlos abiertos. Identificar los procesos por su ruta, su perfil o su PID antes de cerrarlos. Mantener abiertas las aplicaciones del usuario.

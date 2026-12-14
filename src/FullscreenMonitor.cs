@@ -30,6 +30,8 @@ internal sealed class FullscreenMonitor(Dispatcher dispatcher, Action<Rect> chan
 
     internal void ScheduleRefresh()
     {
+        if (callback is null)
+            return;
         refresh ??= dispatcher.InvokeAsync(() =>
         {
             refresh = null;
@@ -40,9 +42,11 @@ internal sealed class FullscreenMonitor(Dispatcher dispatcher, Action<Rect> chan
     internal void Stop()
     {
         refresh?.Abort();
+        refresh = null;
         Release(ref foregroundHook);
         Release(ref locationHook);
         Release(ref destroyHook);
+        callback = null;
     }
 
     void Refresh()
@@ -93,8 +97,8 @@ internal sealed class FullscreenMonitor(Dispatcher dispatcher, Action<Rect> chan
             (IsZoomed(window) && (GetWindowLong(window, WindowStyle) & Caption) == Caption))
             return Rect.Empty;
 
-        var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromPoint(default, PrimaryMonitor), ref monitor))
+        var screen = GetPrimaryBounds();
+        if (screen.IsEmpty)
             return Rect.Empty;
 
         if (DwmGetWindowAttribute(window, ExtendedFrameBounds, out var frame, (uint)Marshal.SizeOf<NativeRect>()) != 0 &&
@@ -102,11 +106,19 @@ internal sealed class FullscreenMonitor(Dispatcher dispatcher, Action<Rect> chan
             return Rect.Empty;
 
         const int tolerance = 2;
-        var screen = monitor.Screen;
         if (Math.Abs(frame.Left - screen.Left) > tolerance || Math.Abs(frame.Top - screen.Top) > tolerance ||
             Math.Abs(frame.Right - screen.Right) > tolerance || Math.Abs(frame.Bottom - screen.Bottom) > tolerance)
             return Rect.Empty;
 
+        return screen;
+    }
+
+    internal static Rect GetPrimaryBounds()
+    {
+        var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(MonitorFromPoint(default, PrimaryMonitor), ref monitor))
+            return Rect.Empty;
+        var screen = monitor.Screen;
         return new Rect(screen.Left, screen.Top, screen.Right - screen.Left, screen.Bottom - screen.Top);
     }
 

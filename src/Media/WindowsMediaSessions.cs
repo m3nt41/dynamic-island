@@ -135,6 +135,8 @@ internal sealed class WindowsMediaSessions(Dispatcher dispatcher) : IDisposable
                 return name;
         }
         catch (Exception error) when (IsMediaError(error) || error is ArgumentException) { }
+        if (source.Length == 16 && ulong.TryParse(source, System.Globalization.NumberStyles.HexNumber, null, out _))
+            return "";
         return source.Split('!')[0].Split('_')[0];
     }
 

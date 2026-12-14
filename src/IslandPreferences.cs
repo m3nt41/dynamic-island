@@ -14,6 +14,13 @@ public enum IslandContent
     Empty
 }
 
+public enum IslandVisibility
+{
+    Smart,
+    Automatic,
+    AlwaysVisible
+}
+
 internal sealed record IslandPreferences
 {
     static readonly string FilePath = Path.Combine(
@@ -26,6 +33,8 @@ internal sealed record IslandPreferences
     public bool ShowMusicInCompactView { get; init; } = true;
     public bool ShowMusicInExpandedView { get; init; } = true;
     public bool ShowNotices { get; init; } = true;
+    public IslandVisibility VisibilityMode { get; init; } = IslandVisibility.Smart;
+    public bool ShowStatusLamp { get; init; } = true;
 
     internal static IslandPreferences Load()
     {
@@ -38,7 +47,8 @@ internal sealed record IslandPreferences
                     return preferences with
                     {
                         CompactContent = Enum.IsDefined(preferences.CompactContent) ? preferences.CompactContent : IslandContent.Hour,
-                        ExpandedContent = Enum.IsDefined(preferences.ExpandedContent) ? preferences.ExpandedContent : IslandContent.DateAndHour
+                        ExpandedContent = Enum.IsDefined(preferences.ExpandedContent) ? preferences.ExpandedContent : IslandContent.DateAndHour,
+                        VisibilityMode = Enum.IsDefined(preferences.VisibilityMode) ? preferences.VisibilityMode : IslandVisibility.Smart
                     };
             }
         }

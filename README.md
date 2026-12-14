@@ -19,12 +19,14 @@ El historial de avisos usa datos de prueba. Pulsa una fila para ver el mensaje e
 
 ## Multimedia y volumen
 
-Música usa la sesión multimedia que Windows tiene seleccionada. El nombre del reproductor, el título, el artista, la portada y los botones disponibles dependen de lo que esa sesión publique. Windows habilita o deshabilita los controles según el reproductor. La cola solo aparece como control visual.
+Música usa la sesión multimedia que Windows tiene seleccionada. El nombre del reproductor, el título, el artista, la portada y los botones disponibles dependen de lo que esa sesión publique. Si la sesión no informa la duración, el panel muestra guiones y desactiva el avance por la barra.
 
 Al expandir la isla aparece el altavoz si hay una salida de audio. Acerca el cursor para abrir la barra, arrastra el cerebro para ajustar el volumen o pulsa el altavoz para silenciar. La barra y el panel reflejan los cambios del dispositivo de salida multimedia predeterminado de Windows. La integración usa las API de Windows disponibles desde la compilación 19041.
 
-## Pantalla completa
+## Visibilidad y cierre
 
-Una ventana a pantalla completa en el monitor principal oculta la isla. Mantén el cursor 200 ms en el centro del borde donde está anclada para que aparezca directamente expandida. Al alejarte del borde y la isla, esta se contrae y se oculta. Al salir de pantalla completa, vuelve al anclaje habitual.
+En **Ajustes → Comportamiento → Visibilidad**, **Inteligente** oculta la isla cuando hay una ventana a pantalla completa en el monitor principal. **Automática** también la oculta en el escritorio al alejar el cursor y cerrar el panel. **Siempre visible** mantiene la isla a la vista.
+
+Cuando la isla esté oculta, mantén el cursor 200 ms en el centro del borde donde está anclada para mostrarla directamente expandida. Para cerrar la aplicación, abre el menú de la isla con el botón derecho y elige **Salir de Cortex**.
 
 El material independiente del logotipo se conserva localmente. El proyecto compila desde GitHub y usa `src/Cortex.ico` cuando el archivo está presente.

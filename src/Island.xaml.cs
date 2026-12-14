@@ -25,9 +25,13 @@ public partial class Island : Window
     Rect fullscreenBounds = Rect.Empty;
     bool expanded;
     bool hiding;
+    bool closing;
     PanelWindow? panel;
     string? playingTrack;
     IslandNotice? notice;
+
+    bool ShouldHide => preferences.VisibilityMode == IslandVisibility.Automatic ||
+        (preferences.VisibilityMode == IslandVisibility.Smart && !fullscreenBounds.IsEmpty);
 
     public Island()
     {
@@ -35,11 +39,20 @@ public partial class Island : Window
         fullscreen = new FullscreenMonitor(Dispatcher, ChangeFullscreen);
         pointer = new DesktopPointerMonitor(Dispatcher, DismissOnOutsideClick, EdgeChanged);
         InitializeAudio();
+        UpdateStatusLamp();
         Position();
         SourceInitialized += (_, _) =>
         {
             ((HwndSource)PresentationSource.FromVisual(this)!).AddHook(OnDesktopMessage);
-            Dispatcher.InvokeAsync(() => { fullscreen.Start(); StartAudio(); }, DispatcherPriority.ContextIdle);
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (closing)
+                    return;
+                fullscreen.Start();
+                StartAudio();
+                if (ShouldHide && IsVisible)
+                    ScheduleCollapse();
+            }, DispatcherPriority.ContextIdle);
         };
         DpiChanged += (_, _) => Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
         Pill.SizeChanged += (_, _) => DrawProfile();
@@ -51,10 +64,10 @@ public partial class Island : Window
         {
             collapse.Stop();
             if (Pill.IsMouseOver || Pill.ContextMenu.IsOpen || panel?.IsOpen == true || VolumePopup.IsOpen ||
-                (!fullscreenBounds.IsEmpty && pointer.IsAtEdge))
+                (ShouldHide && pointer.IsAtEdge))
                 return;
 
-            if (fullscreenBounds.IsEmpty)
+            if (!ShouldHide)
                 ResizeIsland(false);
             else
             {
@@ -65,7 +78,7 @@ public partial class Island : Window
         edgeDwell.Tick += (_, _) =>
         {
             edgeDwell.Stop();
-            if (!fullscreenBounds.IsEmpty && !IsVisible && pointer.IsAtEdge)
+            if (!closing && ShouldHide && !IsVisible && pointer.IsAtEdge)
             {
                 ResizeIsland(true, animateWidth: false);
                 Show();
@@ -73,16 +86,19 @@ public partial class Island : Window
                 WatchPointer();
             }
         };
-        Closed += (_, _) =>
+        Closing += (_, _) =>
         {
+            closing = true;
             minute.Stop();
             collapse.Stop();
             edgeDwell.Stop();
             noticeExpiry.Stop();
             fullscreen.Stop();
-            StopAudio();
             pointer.Stop();
+            CloseVolumeTray();
+            panel?.Dismiss(animate: false);
         };
+        Closed += (_, _) => StopAudio();
     }
 
     void DrawProfile()
@@ -165,6 +181,8 @@ public partial class Island : Window
 
     void Position()
     {
+        if (closing)
+            return;
         var bottom = preferences.DockedAtBottom;
         var area = GetWorkArea();
         Left = area.Left + (area.Width - Width) / 2;
@@ -180,7 +198,7 @@ public partial class Island : Window
         if (PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
         {
             var fromDevice = target.TransformFromDevice;
-            if (!fullscreenBounds.IsEmpty)
+            if (ShouldHide && !fullscreenBounds.IsEmpty)
                 return new Rect(fromDevice.Transform(fullscreenBounds.TopLeft), fromDevice.Transform(fullscreenBounds.BottomRight));
             if (SystemParametersInfo(SpiGetWorkArea, 0, out var pixels, 0))
                 return new Rect(fromDevice.Transform(new Point(pixels.Left, pixels.Top)),
@@ -204,8 +222,11 @@ public partial class Island : Window
 
     nint OnDesktopMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
     {
-        if (message == 0x007E) // WM_DISPLAYCHANGE
+        if (message == 0x007E || (message == 0x001A && wParam == 0x002F))
+        {
             fullscreen.ScheduleRefresh();
+            Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
+        }
         return 0;
     }
 
@@ -214,7 +235,7 @@ public partial class Island : Window
         var wasFullscreen = !fullscreenBounds.IsEmpty;
         fullscreenBounds = bounds;
         edgeDwell.Stop();
-        if (!bounds.IsEmpty && !wasFullscreen)
+        if (ShouldHide && !bounds.IsEmpty && !wasFullscreen)
         {
             panel?.Dismiss(animate: false);
             Pill.ContextMenu.IsOpen = false;
@@ -223,25 +244,30 @@ public partial class Island : Window
         }
 
         Position();
-        if (bounds.IsEmpty)
+        if (!ShouldHide)
+            RestoreVisibleIsland();
+        else if (IsVisible)
+            ScheduleCollapse();
+    }
+
+    void RestoreVisibleIsland()
+    {
+        hiding = false;
+        if (!IsVisible)
         {
-            hiding = false;
-            if (!IsVisible)
-            {
-                Show();
-                UpdateClock();
-            }
-            else
-            {
-                RenderContent(DateTime.Now);
-                ScheduleCollapse();
-            }
+            Show();
+            UpdateClock();
+        }
+        else
+        {
+            RenderContent(DateTime.Now);
+            ScheduleCollapse();
         }
     }
 
     void FinishHiding()
     {
-        if (!hiding || fullscreenBounds.IsEmpty)
+        if (closing || !hiding || !ShouldHide)
             return;
         hiding = false;
         collapse.Stop();
@@ -255,23 +281,35 @@ public partial class Island : Window
 
     void WatchPointer()
     {
+        if (closing)
+            return;
         var edge = Rect.Empty;
-        if (!fullscreenBounds.IsEmpty)
+        if (ShouldHide && PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
         {
-            var dpi = VisualTreeHelper.GetDpi(this);
-            // En pantalla completa la zona pasa del borde a la isla sin interceptar clics.
-            var width = Math.Min(fullscreenBounds.Width * .65, (IsVisible ? Width : 230) * dpi.DpiScaleX);
-            var depth = (IsVisible ? 19 : 12) * dpi.DpiScaleY;
-            var left = fullscreenBounds.Left + (fullscreenBounds.Width - width) / 2;
-            var top = preferences.DockedAtBottom ? fullscreenBounds.Bottom - depth : fullscreenBounds.Top;
-            edge = new Rect(left, top, width, depth);
+            var screen = fullscreenBounds.IsEmpty ? FullscreenMonitor.GetPrimaryBounds() : fullscreenBounds;
+            if (!screen.IsEmpty)
+            {
+                var dpi = VisualTreeHelper.GetDpi(this);
+                var width = Math.Min(screen.Width * .65, (IsVisible ? Width : 230) * dpi.DpiScaleX);
+                var depth = (IsVisible ? 19 : 12) * dpi.DpiScaleY;
+                var bottom = preferences.DockedAtBottom;
+                if (IsVisible && fullscreenBounds.IsEmpty)
+                {
+                    // El paso al anclaje atraviesa la barra de tareas sin capturar sus clics.
+                    var workArea = GetWorkArea();
+                    var dockY = target.TransformToDevice.Transform(bottom ? workArea.BottomLeft : workArea.TopLeft).Y;
+                    depth += Math.Max(0, bottom ? screen.Bottom - dockY : dockY - screen.Top);
+                }
+                var left = screen.Left + (screen.Width - width) / 2;
+                edge = new Rect(left, bottom ? screen.Bottom - depth : screen.Top, width, depth);
+            }
         }
         pointer.Watch(edge, panel?.IsOpen == true || VolumePopup.IsOpen);
     }
 
     void EdgeChanged(bool inside)
     {
-        if (fullscreenBounds.IsEmpty)
+        if (closing || !ShouldHide)
             return;
         if (!inside)
         {
@@ -311,13 +349,13 @@ public partial class Island : Window
 
     void ScheduleCollapse()
     {
-        if (!Pill.ContextMenu.IsOpen && panel?.IsOpen != true)
+        if (!closing && !Pill.ContextMenu.IsOpen && panel?.IsOpen != true)
             collapse.Start();
     }
 
     void TogglePanel(object sender, MouseButtonEventArgs e)
     {
-        if (!Pill.IsMouseOver || VolumeSpeaker.IsMouseOver || draggingVolume)
+        if (closing || !Pill.IsMouseOver || VolumeSpeaker.IsMouseOver || draggingVolume)
             return;
         e.Handled = true;
         CloseVolumeTray();
@@ -330,6 +368,7 @@ public partial class Island : Window
         if (panel is null)
         {
             panel = new PanelWindow(preferences, media, systemVolume) { Owner = this };
+            panel.ShowPlaybackIndicator(playbackIndicator);
             panel.Dismissed += PanelDismissed;
             panel.Deactivated += (_, _) => Dispatcher.InvokeAsync(() =>
             {
@@ -416,11 +455,21 @@ public partial class Island : Window
             return;
 
         var moved = updated.DockedAtBottom != preferences.DockedAtBottom;
+        var visibilityChanged = updated.VisibilityMode != preferences.VisibilityMode;
         preferences = updated;
         if (!preferences.ShowNotices && notice is not null)
             ClearNotice();
-        if (moved)
+        if (moved || visibilityChanged)
             Position();
+        if (visibilityChanged)
+        {
+            edgeDwell.Stop();
+            if (ShouldHide)
+                ScheduleCollapse();
+            else
+                RestoreVisibleIsland();
+        }
+        UpdateStatusLamp();
         var now = DateTime.Now;
         RenderContent(now);
         panel?.ShowPreferences(preferences, now);
@@ -429,5 +478,6 @@ public partial class Island : Window
 
     void Up(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = false });
     void Down(object sender, RoutedEventArgs e) => ChangePreferences(preferences with { DockedAtBottom = true });
-    void ExitApp(object sender, RoutedEventArgs e) => Close();
+    void ExitApp(object sender, RoutedEventArgs e) =>
+        Dispatcher.InvokeAsync(() => Application.Current.Shutdown(), DispatcherPriority.Normal);
 }

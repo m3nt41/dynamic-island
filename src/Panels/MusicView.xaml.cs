@@ -86,7 +86,7 @@ public partial class MusicView : UserControl
             elapsed += Math.Max(0, (DateTimeOffset.UtcNow - state.UpdatedAt).TotalSeconds) * state.Rate;
 
         updatingSeek = true;
-        Seek.Maximum = total;
+        Seek.Maximum = total > 0 ? total : 1;
         Seek.Value = Math.Clamp(elapsed, 0, total);
         updatingSeek = false;
         ShowPosition();
@@ -94,8 +94,9 @@ public partial class MusicView : UserControl
 
     void ShowPosition()
     {
-        Elapsed.Text = FormatDuration(Seek.Value);
-        Remaining.Text = Seek.Maximum == 0 ? "—" : "−" + FormatDuration(Seek.Maximum - Seek.Value);
+        var durationKnown = state.Duration > TimeSpan.Zero;
+        Elapsed.Text = durationKnown ? FormatDuration(Seek.Value) : "—";
+        Remaining.Text = durationKnown ? "−" + FormatDuration(Math.Max(0, state.Duration.TotalSeconds - Seek.Value)) : "—";
     }
 
     static string FormatDuration(double seconds)

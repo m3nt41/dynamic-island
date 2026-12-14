@@ -11,8 +11,8 @@
    <StackPanel>
     <HeaderedContentControl Header="Indicador de estado" Style="{StaticResource SettingRow}">
      <StackPanel Orientation="Horizontal">
-      <TextBlock Text="En reposo" Foreground="#ADFFCA" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
-      <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Indicador de estado"/>
+      <TextBlock x:Name="StatusPreview" Foreground="#ADFFCA" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <CheckBox x:Name="StatusEnabled" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Indicador de estado"/>
      </StackPanel>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Posición" Style="{StaticResource SettingRow}">
@@ -21,47 +21,17 @@
       <ComboBoxItem Content="Arriba"/><ComboBoxItem Content="Abajo"/>
      </ComboBox>
     </HeaderedContentControl>
-    <HeaderedContentControl Header="Fondo de prueba" Style="{StaticResource SettingRow}">
-     <ComboBox SelectedIndex="0" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Fondo de prueba">
-      <ComboBoxItem Content="Oscuro"/><ComboBoxItem Content="Claro"/>
-     </ComboBox>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Tamaño" Style="{StaticResource SettingRow}">
-     <DockPanel Width="277">
-      <TextBlock Text="{Binding Value, ElementName=ScalePreview, StringFormat={}{0:0}%}" Foreground="{StaticResource PanelAccent}"
-       DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"/>
-      <Slider x:Name="ScalePreview" Style="{StaticResource PanelSlider}" Width="179" HorizontalAlignment="Left"
-       Tag="SettingScale" Minimum="100" Maximum="150" Value="130" AutomationProperties.Name="Tamaño"/>
-     </DockPanel>
-    </HeaderedContentControl>
    </StackPanel>
   </Expander>
   <Expander Header="Comportamiento" Style="{StaticResource SettingsGroup}">
    <StackPanel>
     <HeaderedContentControl Header="Visibilidad" Style="{StaticResource SettingRow}">
-     <ComboBox SelectedIndex="0" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Visibilidad">
-      <ComboBoxItem Content="Inteligente"/><ComboBoxItem Content="Automática"/><ComboBoxItem Content="Siempre visible"/>
+     <ComboBox x:Name="VisibilityMode" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Visibilidad"
+      SelectedValuePath="Tag" SelectionChanged="ChangePreferences">
+      <ComboBoxItem Content="Inteligente" Tag="{x:Static local:IslandVisibility.Smart}"/>
+      <ComboBoxItem Content="Automática" Tag="{x:Static local:IslandVisibility.Automatic}"/>
+      <ComboBoxItem Content="Siempre visible" Tag="{x:Static local:IslandVisibility.AlwaysVisible}"/>
      </ComboBox>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Transición" Style="{StaticResource SettingRow}">
-     <ComboBox SelectedIndex="0" Style="{StaticResource PanelSelect}" AutomationProperties.Name="Transición">
-      <ComboBoxItem Content="Deslizar"/><ComboBoxItem Content="Desvanecer"/>
-     </ComboBox>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Mostrar al acercar el cursor" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar al acercar el cursor"/>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Pestaña de 3 px" Style="{StaticResource SettingRow}">
-     <CheckBox Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Pestaña de 3 px"/>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Ocultar en vídeo a pantalla completa" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Ocultar en vídeo a pantalla completa"/>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Juego · solo con atajo" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Juego · solo con atajo"/>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Atajo en esta pestaña" Style="{StaticResource SettingRow}">
-     <Button Content="Ctrl + Alt + C" Style="{StaticResource PanelButton}" Padding="8,4"/>
     </HeaderedContentControl>
    </StackPanel>
   </Expander>
@@ -87,9 +57,6 @@
     <HeaderedContentControl Header="Mostrar música al reproducir" Style="{StaticResource SettingRow}">
      <CheckBox x:Name="CompactMusic" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar música al reproducir"/>
     </HeaderedContentControl>
-    <HeaderedContentControl Header="Dar prioridad al temporizador" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Dar prioridad al temporizador"/>
-    </HeaderedContentControl>
    </StackPanel>
   </Expander>
   <Expander Header="Vista ampliada" Style="{StaticResource SettingsGroup}">
@@ -106,9 +73,6 @@
     </HeaderedContentControl>
     <HeaderedContentControl Header="Canción y reproducción" Style="{StaticResource SettingRow}">
      <CheckBox x:Name="ExpandedMusic" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Canción y reproducción"/>
-    </HeaderedContentControl>
-    <HeaderedContentControl Header="Tiempo de enfoque" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Tiempo de enfoque"/>
     </HeaderedContentControl>
    </StackPanel>
   </Expander>

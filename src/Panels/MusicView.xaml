@@ -55,14 +55,6 @@
     AutomationProperties.Name="Siguiente" ToolTip="Siguiente">
     <ui:PanelIcon Data="{StaticResource NextIcon}" Width="19" Height="19" LineWidth="0" Fill="#F6FAF9"/>
    </Button>
-   <ToggleButton Grid.Column="4" Style="{StaticResource IconToggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-    IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="La sesión de Windows no expone la cola" Foreground="{DynamicResource PanelAccent}">
-    <StackPanel Orientation="Horizontal">
-     <TextBlock Text="Cola" FontSize="12" FontWeight="SemiBold"/>
-     <Path Data="{StaticResource Chevron}" Stroke="{DynamicResource PanelAccent}" Stretch="Uniform" Width="7" Height="5"
-      VerticalAlignment="Center" Margin="5,1,0,0"/>
-    </StackPanel>
-   </ToggleButton>
   </Grid>
 
   <Border BorderBrush="#13FFFFFF" BorderThickness="0,1,0,0" Padding="0,9,0,1">

@@ -85,7 +85,7 @@
      </ComboBox>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Mostrar música al reproducir" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar música al reproducir"/>
+     <CheckBox x:Name="CompactMusic" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar música al reproducir"/>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Dar prioridad al temporizador" Style="{StaticResource SettingRow}">
      <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Dar prioridad al temporizador"/>
@@ -105,7 +105,7 @@
      </ComboBox>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Canción y reproducción" Style="{StaticResource SettingRow}">
-     <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Canción y reproducción"/>
+     <CheckBox x:Name="ExpandedMusic" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Canción y reproducción"/>
     </HeaderedContentControl>
     <HeaderedContentControl Header="Tiempo de enfoque" Style="{StaticResource SettingRow}">
      <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Tiempo de enfoque"/>
@@ -114,7 +114,7 @@
   </Expander>
   <Expander Header="Avisos" Style="{StaticResource SettingsGroup}">
    <HeaderedContentControl Header="Mostrar en la isla" Style="{StaticResource SettingRow}">
-    <CheckBox IsChecked="True" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar en la isla"/>
+    <CheckBox x:Name="ShowNotices" Click="ChangePreferences" Style="{StaticResource PanelSwitch}" AutomationProperties.Name="Mostrar en la isla"/>
    </HeaderedContentControl>
   </Expander>
  </StackPanel>

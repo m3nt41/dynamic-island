@@ -17,27 +17,70 @@ public partial class Island : Window
     const uint SpiGetWorkArea = 0x0030;
     readonly DispatcherTimer minute = new();
     readonly DispatcherTimer collapse = new() { Interval = TimeSpan.FromMilliseconds(180) };
+    readonly DispatcherTimer edgeDwell = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    readonly DispatcherTimer noticeExpiry = new() { Interval = TimeSpan.FromMilliseconds(3500) };
+    readonly FullscreenMonitor fullscreen;
+    readonly DesktopPointerMonitor pointer;
     IslandPreferences preferences = IslandPreferences.Load();
+    Rect fullscreenBounds = Rect.Empty;
     bool expanded;
+    bool hiding;
     PanelWindow? panel;
-    OutsideClickMonitor? outsideClicks;
+    string? playingTrack;
+    IslandNotice? notice;
 
     public Island()
     {
         InitializeComponent();
+        fullscreen = new FullscreenMonitor(Dispatcher, ChangeFullscreen);
+        pointer = new DesktopPointerMonitor(Dispatcher, DismissOnOutsideClick, EdgeChanged);
         Position();
+        SourceInitialized += (_, _) =>
+        {
+            ((HwndSource)PresentationSource.FromVisual(this)!).AddHook(OnDesktopMessage);
+            Dispatcher.InvokeAsync(fullscreen.Start, DispatcherPriority.ContextIdle);
+        };
         DpiChanged += (_, _) => Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
         Pill.SizeChanged += (_, _) => DrawProfile();
         DrawProfile();
         minute.Tick += (_, _) => UpdateClock();
         UpdateClock();
+        noticeExpiry.Tick += (_, _) => ClearNotice();
         collapse.Tick += (_, _) =>
         {
             collapse.Stop();
-            if (!Pill.IsMouseOver && !Pill.ContextMenu.IsOpen && panel?.IsOpen != true)
+            if (Pill.IsMouseOver || Pill.ContextMenu.IsOpen || panel?.IsOpen == true ||
+                (!fullscreenBounds.IsEmpty && pointer.IsAtEdge))
+                return;
+
+            if (fullscreenBounds.IsEmpty)
                 ResizeIsland(false);
+            else
+            {
+                hiding = true;
+                ResizeIsland(false, completed: FinishHiding);
+            }
         };
-        Closed += (_, _) => { minute.Stop(); collapse.Stop(); outsideClicks?.Stop(); };
+        edgeDwell.Tick += (_, _) =>
+        {
+            edgeDwell.Stop();
+            if (!fullscreenBounds.IsEmpty && !IsVisible && pointer.IsAtEdge)
+            {
+                ResizeIsland(true, animateWidth: false);
+                Show();
+                UpdateClock();
+                WatchPointer();
+            }
+        };
+        Closed += (_, _) =>
+        {
+            minute.Stop();
+            collapse.Stop();
+            edgeDwell.Stop();
+            noticeExpiry.Stop();
+            fullscreen.Stop();
+            pointer.Stop();
+        };
     }
 
     void DrawProfile()
@@ -49,23 +92,26 @@ public partial class Island : Window
     void UpdateClock()
     {
         var now = DateTime.Now;
-        RenderClock(now);
+        RenderContent(now);
         panel?.UpdateClockPreview(now);
         minute.Interval = TimeSpan.FromMilliseconds(60010 - now.Second * 1000 - now.Millisecond);
         minute.Start();
     }
 
-    void RenderClock(DateTime now)
+    void RenderContent(DateTime now)
     {
-        var content = expanded ? preferences.ExpandedContent : preferences.CompactContent;
-        var (prefix, main) = IslandClock.Format(now, content);
+        if (hiding)
+            return;
+        var (prefix, main) = IslandDisplay.Format(now, preferences, expanded, playingTrack, notice);
         DateLabel.Text = prefix;
         TimeLabel.Text = main;
     }
 
-    void ResizeIsland(bool open)
+    void ResizeIsland(bool open, bool animateWidth = true, Action? completed = null)
     {
-        if (open == expanded) return;
+        if (open == expanded && completed is null)
+            return;
+        var wasExpanded = expanded;
         expanded = open;
         TimeLabel.FontSize = open ? 12 : 13;
         double from = Pill.Width, to = open ? 342 : 220;
@@ -73,11 +119,20 @@ public partial class Island : Window
         Pill.Width = to;
         if (SystemParameters.ClientAreaAnimation)
         {
-            var motion = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
-            motion.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            motion.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(400)), new KeySpline(.25,.1,.25,1)));
-            Pill.BeginAnimation(WidthProperty, motion);
-            if (open)
+            if (animateWidth && from != to)
+            {
+                var motion = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+                motion.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                motion.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(400)), new KeySpline(.25,.1,.25,1)));
+                if (completed is not null)
+                {
+                    var onComplete = completed;
+                    motion.Completed += (_, _) => onComplete();
+                    completed = null;
+                }
+                Pill.BeginAnimation(WidthProperty, motion);
+            }
+            if (open && !wasExpanded)
                 PlayBrainPulse();
         }
         if (!open)
@@ -85,7 +140,8 @@ public partial class Island : Window
             BrainPulse.BeginAnimation(OpacityProperty, null);
             BrainPulse.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
         }
-        RenderClock(DateTime.Now);
+        RenderContent(DateTime.Now);
+        completed?.Invoke();
     }
 
     void PlayBrainPulse()
@@ -112,17 +168,20 @@ public partial class Island : Window
         Top = bottom ? area.Bottom - Height - 16 : area.Top + 16;
         if (panel?.IsVisible == true)
             panel.Place(area, bottom);
+        WatchPointer();
     }
 
     Rect GetWorkArea()
     {
         // Convierte el área de trabajo física con la escala actual de la ventana.
-        if (PresentationSource.FromVisual(this)?.CompositionTarget is { } target
-            && SystemParametersInfo(SpiGetWorkArea, 0, out var pixels, 0))
+        if (PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
         {
             var fromDevice = target.TransformFromDevice;
-            return new Rect(fromDevice.Transform(new Point(pixels.Left, pixels.Top)),
-                fromDevice.Transform(new Point(pixels.Right, pixels.Bottom)));
+            if (!fullscreenBounds.IsEmpty)
+                return new Rect(fromDevice.Transform(fullscreenBounds.TopLeft), fromDevice.Transform(fullscreenBounds.BottomRight));
+            if (SystemParametersInfo(SpiGetWorkArea, 0, out var pixels, 0))
+                return new Rect(fromDevice.Transform(new Point(pixels.Left, pixels.Top)),
+                    fromDevice.Transform(new Point(pixels.Right, pixels.Bottom)));
         }
         return SystemParameters.WorkArea;
     }
@@ -140,7 +199,103 @@ public partial class Island : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool SystemParametersInfo(uint action, uint parameter, out NativeRect value, uint flags);
 
-    void Expand(object sender, MouseEventArgs e) { collapse.Stop(); ResizeIsland(true); }
+    nint OnDesktopMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == 0x007E) // WM_DISPLAYCHANGE
+            fullscreen.ScheduleRefresh();
+        return 0;
+    }
+
+    void ChangeFullscreen(Rect bounds)
+    {
+        var wasFullscreen = !fullscreenBounds.IsEmpty;
+        fullscreenBounds = bounds;
+        edgeDwell.Stop();
+        if (!bounds.IsEmpty && !wasFullscreen)
+        {
+            panel?.Dismiss(animate: false);
+            Pill.ContextMenu.IsOpen = false;
+            hiding = true;
+            FinishHiding();
+        }
+
+        Position();
+        if (bounds.IsEmpty)
+        {
+            hiding = false;
+            if (!IsVisible)
+            {
+                Show();
+                UpdateClock();
+            }
+            else
+            {
+                RenderContent(DateTime.Now);
+                ScheduleCollapse();
+            }
+        }
+    }
+
+    void FinishHiding()
+    {
+        if (!hiding || fullscreenBounds.IsEmpty)
+            return;
+        hiding = false;
+        collapse.Stop();
+        minute.Stop();
+        Hide();
+        ClearNotice();
+        ResizeIsland(false, animateWidth: false);
+        WatchPointer();
+    }
+
+    void WatchPointer()
+    {
+        var edge = Rect.Empty;
+        if (!fullscreenBounds.IsEmpty)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            // En pantalla completa la zona pasa del borde a la isla sin interceptar clics.
+            var width = Math.Min(fullscreenBounds.Width * .65, (IsVisible ? Width : 230) * dpi.DpiScaleX);
+            var depth = (IsVisible ? 19 : 12) * dpi.DpiScaleY;
+            var left = fullscreenBounds.Left + (fullscreenBounds.Width - width) / 2;
+            var top = preferences.DockedAtBottom ? fullscreenBounds.Bottom - depth : fullscreenBounds.Top;
+            edge = new Rect(left, top, width, depth);
+        }
+        pointer.Watch(edge, panel?.IsOpen == true);
+    }
+
+    void EdgeChanged(bool inside)
+    {
+        if (fullscreenBounds.IsEmpty)
+            return;
+        if (!inside)
+        {
+            edgeDwell.Stop();
+            if (IsVisible)
+                ScheduleCollapse();
+        }
+        else if (IsVisible)
+        {
+            collapse.Stop();
+            if (hiding)
+            {
+                hiding = false;
+                ResizeIsland(true);
+            }
+        }
+        else
+            edgeDwell.Start();
+    }
+
+    void Expand(object sender, MouseEventArgs e)
+    {
+        if (!IsVisible)
+            return;
+        collapse.Stop();
+        hiding = false;
+        ResizeIsland(true);
+    }
     void Leave(object sender, MouseEventArgs e) => ScheduleCollapse();
     void MenuOpened(object sender, RoutedEventArgs e)
     {
@@ -168,39 +323,49 @@ public partial class Island : Window
         if (panel is null)
         {
             panel = new PanelWindow(preferences) { Owner = this };
-            outsideClicks ??= new OutsideClickMonitor(Dispatcher, DismissOnOutsideClick);
             panel.Dismissed += PanelDismissed;
             panel.Deactivated += (_, _) => Dispatcher.InvokeAsync(() =>
             {
-                if (outsideClicks?.IsListening != true && !IsActive && panel is { IsActive: false } inactive)
+                if (!pointer.IsListening && !IsActive && panel is { IsActive: false } inactive)
                     inactive.Dismiss();
             }, DispatcherPriority.ContextIdle);
             panel.PreferencesChanged += ChangePreferences;
+            panel.PlayingTrackChanged += track =>
+            {
+                playingTrack = track;
+                if (IsVisible)
+                    RenderContent(DateTime.Now);
+            };
+            panel.NoticeRequested += ShowNotice;
             panel.Closed += (_, _) => { panel = null; PanelDismissed(); };
         }
 
         collapse.Stop();
         ResizeIsland(true);
         panel.OpenAt(GetWorkArea(), preferences.DockedAtBottom);
-        outsideClicks!.Start();
+        WatchPointer();
     }
 
     void PanelDismissed()
     {
-        outsideClicks?.Stop();
+        WatchPointer();
         ScheduleCollapse();
     }
 
-    void DismissOnOutsideClick(Point screenPoint)
+    void DismissOnOutsideClick(Point screenPoint, nint targetWindow)
     {
-        if (panel?.IsOpen != true || new Rect(Pill.RenderSize).Contains(Pill.PointFromScreen(screenPoint))
-            || panel.ContainsScreenPoint(screenPoint))
+        if (panel?.IsOpen != true)
             return;
 
         var islandHandle = new WindowInteropHelper(this).Handle;
         var panelHandle = new WindowInteropHelper(panel).Handle;
-        if (!OutsideClickMonitor.IsOwnedPopup(screenPoint, islandHandle, panelHandle))
-            panel.Dismiss();
+        // El panel inferior puede desplazarse al cambiar de pestaña después de pulsar.
+        if (targetWindow == panelHandle || DesktopPointerMonitor.IsOwnedPopup(targetWindow, islandHandle)
+            || new Rect(Pill.RenderSize).Contains(Pill.PointFromScreen(screenPoint))
+            || panel.ContainsScreenPoint(screenPoint))
+            return;
+
+        panel.Dismiss();
     }
 
     void HandlePanelKey(object sender, KeyEventArgs e)
@@ -212,6 +377,25 @@ public partial class Island : Window
         }
     }
 
+    void ShowNotice(IslandNotice message)
+    {
+        if (!preferences.ShowNotices || !IsVisible)
+            return;
+
+        notice = message;
+        noticeExpiry.Stop();
+        noticeExpiry.Start();
+        RenderContent(DateTime.Now);
+    }
+
+    void ClearNotice()
+    {
+        noticeExpiry.Stop();
+        notice = null;
+        if (IsVisible)
+            RenderContent(DateTime.Now);
+    }
+
     void ChangePreferences(IslandPreferences updated)
     {
         if (updated == preferences)
@@ -219,10 +403,12 @@ public partial class Island : Window
 
         var moved = updated.DockedAtBottom != preferences.DockedAtBottom;
         preferences = updated;
+        if (!preferences.ShowNotices && notice is not null)
+            ClearNotice();
         if (moved)
             Position();
         var now = DateTime.Now;
-        RenderClock(now);
+        RenderContent(now);
         panel?.ShowPreferences(preferences, now);
         preferences.Save();
     }

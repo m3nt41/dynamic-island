@@ -14,7 +14,9 @@
   <ItemsControl x:Name="History">
    <ItemsControl.ItemTemplate>
     <DataTemplate>
-     <Border BorderBrush="#15FFFFFF" BorderThickness="0,0,0,1" Padding="5,12">
+     <Button Style="{StaticResource PanelButton}" Background="Transparent" BorderThickness="0" Padding="0"
+      HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" Click="PreviewNotice">
+      <Border BorderBrush="#15FFFFFF" BorderThickness="0,0,0,1" Padding="5,12">
       <DockPanel>
        <Border DockPanel.Dock="Left" Width="24" Height="24" CornerRadius="9" Background="{Binding Tint}" Margin="0,0,10,0">
         <ui:PanelIcon Data="{Binding Icon}" Foreground="{Binding Accent}" Width="14" Height="14"/>
@@ -26,7 +28,8 @@
         <TextBlock Text="{Binding Description}" Foreground="#CAD1D6" FontSize="12" TextTrimming="CharacterEllipsis"/>
        </StackPanel>
       </DockPanel>
-     </Border>
+      </Border>
+     </Button>
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>

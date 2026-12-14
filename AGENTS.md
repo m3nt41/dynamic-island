@@ -18,4 +18,5 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Fase 2.1 completada y publicada en `main`. Panel nativo y datos simulados.
 - Fase 2.2 completada. Posición, contenido en reposo y reloj y calendario de la vista ampliada se aplican y se recuperan al reiniciar.
 - Revisión visual del cerebro completada. El entrante superior izquierdo coincide con el SVG en reposo y expandido. La comparación al 100, 125 y 150 % no mostró recorte de la ventana ni diferencias de contorno en esa zona. Se conserva el trazado aprobado.
-- Siguiente etapa funcional. Ocultar la isla en pantalla completa y mostrarla expandida desde el centro del borde.
+- Pantalla completa completada. Ocultación sin muesca, reaparición expandida desde el borde, contracción al salir y cambios directos entre pistas y avisos de prueba. Verificado en ambos anclajes del monitor principal.
+- Siguiente etapa funcional. Conectar las sesiones multimedia de Windows y el volumen, con actualizaciones por eventos.

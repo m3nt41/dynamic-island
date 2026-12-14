@@ -31,6 +31,8 @@ public partial class PanelWindow : Window
     internal bool IsOpen { get; private set; }
     internal event Action? Dismissed;
     internal event Action<IslandPreferences>? PreferencesChanged;
+    internal event Action<string?>? PlayingTrackChanged;
+    internal event Action<IslandNotice>? NoticeRequested;
 
     internal void Place(Rect area, bool dockAtBottom)
     {
@@ -71,16 +73,23 @@ public partial class PanelWindow : Window
         Animate(Unfold, ScaleTransform.ScaleYProperty, wasVisible ? Unfold.ScaleY : .32, 1, duration, .19, .83);
     }
 
-    internal void Dismiss()
+    internal void Dismiss(bool animate = true)
     {
         if (!IsOpen)
+        {
+            if (!animate && IsVisible)
+            {
+                ++transition;
+                Hide();
+            }
             return;
+        }
 
         var current = ++transition;
         IsOpen = false;
         MotionRoot.IsHitTestVisible = false;
         Dismissed?.Invoke();
-        if (!SystemParameters.ClientAreaAnimation)
+        if (!animate || !SystemParameters.ClientAreaAnimation)
         {
             Hide();
             return;
@@ -129,7 +138,7 @@ public partial class PanelWindow : Window
         {
             0 => CreateMusic(),
             1 => new FocusView(),
-            2 => new NoticesView(),
+            2 => CreateNotices(),
             _ => CreateSettings()
         };
         if (Page.Content is MusicView music)
@@ -149,7 +158,15 @@ public partial class PanelWindow : Window
     {
         var player = new MusicView();
         player.ToneChanged += ApplyTone;
+        player.PlayingTrackChanged += track => PlayingTrackChanged?.Invoke(track);
         return player;
+    }
+
+    NoticesView CreateNotices()
+    {
+        var notices = new NoticesView();
+        notices.NoticeRequested += notice => NoticeRequested?.Invoke(notice);
+        return notices;
     }
 
     SettingsView CreateSettings()

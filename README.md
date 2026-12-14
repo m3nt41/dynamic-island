@@ -13,8 +13,12 @@ La isla aparece encima de las ventanas del monitor principal. Con los ajustes in
 
 Haz clic en la isla para abrir Música, Enfoque, Avisos y Ajustes. Pulsa Escape, vuelve a pulsar la isla o haz clic fuera de ella y del panel para cerrarlo. El panel se abre hacia el centro de la pantalla tanto arriba como abajo.
 
-Posición, Contenido habitual y Reloj y calendario se aplican al instante. Cortex guarda las tres preferencias en `%LOCALAPPDATA%\Cortex\preferences.json` y las recupera al iniciar.
+Posición, Contenido habitual y Reloj y calendario se aplican al instante. Cortex guarda estas preferencias y los controles de música y avisos en `%LOCALAPPDATA%\Cortex\preferences.json` y los recupera al iniciar.
 
-El reproductor y el historial usan datos de prueba. Los demás controles de la demo conservan su estado durante la sesión.
+El reproductor y el historial usan datos de prueba. Puedes reproducir o cambiar la pista simulada y pulsar una fila de Avisos para ver el mensaje en la isla. Al terminar el aviso, la isla vuelve al contenido que corresponda en ese momento.
+
+## Pantalla completa
+
+Una ventana a pantalla completa en el monitor principal oculta la isla. Mantén el cursor 200 ms en el centro del borde donde está anclada para que aparezca directamente expandida. Al alejarte del borde y la isla, esta se contrae y se oculta. Al salir de pantalla completa, vuelve al anclaje habitual.
 
 El material independiente del logotipo se conserva localmente. El proyecto compila desde GitHub y usa `src/Cortex.ico` cuando el archivo está presente.

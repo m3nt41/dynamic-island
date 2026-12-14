@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -7,6 +8,7 @@ namespace Cortex.Panels;
 public partial class NoticesView : UserControl
 {
     sealed record Notice(string Title, string Description, string Time, Geometry Icon, Brush Accent, Brush Tint);
+    internal event Action<IslandNotice>? NoticeRequested;
 
     public NoticesView()
     {
@@ -25,6 +27,12 @@ public partial class NoticesView : UserControl
     static Notice Demo(string title, string description, string time, string icon, Color color) =>
         new(title, description, time, Geometry.Parse(icon), new SolidColorBrush(color),
             new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)));
+
+    void PreviewNotice(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is Notice notice)
+            NoticeRequested?.Invoke(new IslandNotice(notice.Title, notice.Description));
+    }
 
     void Clear(object sender, RoutedEventArgs e)
     {

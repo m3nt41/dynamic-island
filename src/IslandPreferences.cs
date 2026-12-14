@@ -23,6 +23,9 @@ internal sealed record IslandPreferences
     public bool DockedAtBottom { get; init; }
     public IslandContent CompactContent { get; init; } = IslandContent.Hour;
     public IslandContent ExpandedContent { get; init; } = IslandContent.DateAndHour;
+    public bool ShowMusicInCompactView { get; init; } = true;
+    public bool ShowMusicInExpandedView { get; init; } = true;
+    public bool ShowNotices { get; init; } = true;
 
     internal static IslandPreferences Load()
     {

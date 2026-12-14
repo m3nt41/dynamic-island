@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace Cortex.Panels;
@@ -25,6 +26,9 @@ public partial class SettingsView : UserControl
         DockPosition.SelectedIndex = updated.DockedAtBottom ? 1 : 0;
         CompactContent.SelectedValue = updated.CompactContent;
         ExpandedContent.SelectedValue = updated.ExpandedContent;
+        CompactMusic.IsChecked = updated.ShowMusicInCompactView;
+        ExpandedMusic.IsChecked = updated.ShowMusicInExpandedView;
+        ShowNotices.IsChecked = updated.ShowNotices;
         updatingPreferences = false;
     }
 
@@ -34,7 +38,7 @@ public partial class SettingsView : UserControl
         RestPreview.Text = preferences.CompactContent == IslandContent.Empty ? "Vacía" : prefix + main;
     }
 
-    void ChangePreferences(object sender, SelectionChangedEventArgs e)
+    void ChangePreferences(object sender, RoutedEventArgs e)
     {
         if (updatingPreferences || DockPosition.SelectedIndex < 0
             || CompactContent.SelectedValue is not IslandContent compact
@@ -45,7 +49,10 @@ public partial class SettingsView : UserControl
         {
             DockedAtBottom = DockPosition.SelectedIndex == 1,
             CompactContent = compact,
-            ExpandedContent = expanded
+            ExpandedContent = expanded,
+            ShowMusicInCompactView = CompactMusic.IsChecked == true,
+            ShowMusicInExpandedView = ExpandedMusic.IsChecked == true,
+            ShowNotices = ShowNotices.IsChecked == true
         });
     }
 }

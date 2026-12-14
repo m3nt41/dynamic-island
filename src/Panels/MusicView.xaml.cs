@@ -33,6 +33,7 @@ public partial class MusicView : UserControl
 
     internal Color Tone => tracks[current].Tone;
     internal event Action<Color>? ToneChanged;
+    internal event Action<string?>? PlayingTrackChanged;
 
     void ShowTrack(int index)
     {
@@ -49,6 +50,8 @@ public partial class MusicView : UserControl
         color.Freeze();
         Resources["PanelAccent"] = color;
         ToneChanged?.Invoke(track.Tone);
+        if (playing)
+            PlayingTrackChanged?.Invoke(track.Name);
     }
 
     void PreviousTrack(object sender, RoutedEventArgs e) => ShowTrack((current + tracks.Length - 1) % tracks.Length);
@@ -64,6 +67,7 @@ public partial class MusicView : UserControl
         playing = !playing;
         PlayGlyph.Data = (Geometry)FindResource(playing ? "PauseIcon" : "PlayIcon");
         AutomationProperties.SetName(PlayButton, playing ? "Pausar" : "Reproducir");
+        PlayingTrackChanged?.Invoke(playing ? tracks[current].Name : null);
     }
 
     void SeekChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => ShowPosition();

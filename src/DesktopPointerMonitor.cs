@@ -18,6 +18,7 @@ internal sealed class DesktopPointerMonitor
     nint hook;
     int generation;
     Rect edge = Rect.Empty;
+    Rect dockWakeArea = Rect.Empty;
     Rect[]? hover;
     bool onEdge;
     bool inHover;
@@ -35,23 +36,25 @@ internal sealed class DesktopPointerMonitor
 
     internal bool IsListening => hook != 0;
 
-    internal bool IsAtEdge => !edge.IsEmpty && GetCursorPos(out var point) && edge.Contains(point.X, point.Y);
+    internal bool IsAtEdge => (!edge.IsEmpty || !dockWakeArea.IsEmpty) &&
+        GetCursorPos(out var point) && ContainsWakeArea(point.X, point.Y);
     internal bool IsInHoverArea => hover is not null && GetCursorPos(out var point) && ContainsHover(point.X, point.Y);
 
-    internal void Watch(Rect screenEdge, bool clicks, Rect[]? hoverAreas)
+    internal void Watch(Rect screenEdge, Rect dock, bool clicks, Rect[]? hoverAreas)
     {
         watchClicks = clicks;
         hover = hoverAreas;
-        if (screenEdge.IsEmpty && !clicks && hover is null)
+        if (screenEdge.IsEmpty && dock.IsEmpty && !clicks && hover is null)
         {
             Stop();
             return;
         }
         if (!IsListening)
             hook = SetWindowsHookEx(MouseLowLevel, callback, GetModuleHandle(null), 0);
-        if (screenEdge != edge)
+        if (screenEdge != edge || dock != dockWakeArea)
         {
             edge = screenEdge;
+            dockWakeArea = dock;
             ReportEdge(IsAtEdge);
         }
         if (hover is null)
@@ -64,6 +67,7 @@ internal sealed class DesktopPointerMonitor
     {
         ++generation;
         edge = Rect.Empty;
+        dockWakeArea = Rect.Empty;
         onEdge = false;
         hover = null;
         inHover = false;
@@ -77,12 +81,12 @@ internal sealed class DesktopPointerMonitor
 
     nint OnMouse(int code, nint message, nint data)
     {
-        if (code == 0 && message == 0x0200 && (!edge.IsEmpty || hover is not null))
+        if (code == 0 && message == 0x0200 && (!edge.IsEmpty || !dockWakeArea.IsEmpty || hover is not null))
         {
             var x = Marshal.ReadInt32(data);
             var y = Marshal.ReadInt32(data, sizeof(int));
-            if (!edge.IsEmpty)
-                ReportEdge(edge.Contains(x, y));
+            if (!edge.IsEmpty || !dockWakeArea.IsEmpty)
+                ReportEdge(ContainsWakeArea(x, y));
             if (hover is not null)
                 ReportHover(ContainsHover(x, y));
         }
@@ -94,6 +98,8 @@ internal sealed class DesktopPointerMonitor
         }
         return CallNextHookEx(0, code, message, data);
     }
+
+    bool ContainsWakeArea(int x, int y) => edge.Contains(x, y) || dockWakeArea.Contains(x, y);
 
     bool ContainsHover(int x, int y)
     {

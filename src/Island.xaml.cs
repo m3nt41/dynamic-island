@@ -17,6 +17,8 @@ public partial class Island : Window
     const uint SpiGetWorkArea = 0x0030;
     const double WakeWidth = 300;
     const double EdgeDepth = 20;
+    const double DockWakeWidth = 260;
+    const double DockWakeDepth = 30;
     const double HoverMargin = 4;
     readonly DispatcherTimer minute = new();
     readonly DispatcherTimer collapse = new() { Interval = TimeSpan.FromMilliseconds(180) };
@@ -352,6 +354,7 @@ public partial class Island : Window
             return;
         }
         var edge = Rect.Empty;
+        var dock = Rect.Empty;
         if (ShouldHide && PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
         {
             var screen = fullscreenBounds.IsEmpty ? FullscreenMonitor.GetPrimaryBounds() : fullscreenBounds;
@@ -370,9 +373,17 @@ public partial class Island : Window
                 }
                 var left = screen.Left + (screen.Width - width) / 2;
                 edge = new Rect(left, bottom ? screen.Bottom - depth : screen.Top, width, depth);
+                if (dockPosition is { } position)
+                {
+                    // La isla también se puede recuperar al señalar donde aparece.
+                    var center = target.TransformToDevice.Transform(new Point(position.X + Width / 2, position.Y + Height / 2));
+                    var dockWidth = Math.Min(screen.Width * .65, DockWakeWidth * dpi.DpiScaleX);
+                    var dockDepth = DockWakeDepth * dpi.DpiScaleY;
+                    dock = new Rect(center.X - dockWidth / 2, center.Y - dockDepth / 2, dockWidth, dockDepth);
+                }
             }
         }
-        pointer.Watch(edge, panel?.IsOpen == true || VolumeIsOpen, GetKeepOpenAreas());
+        pointer.Watch(edge, dock, panel?.IsOpen == true || VolumeIsOpen, GetKeepOpenAreas());
     }
 
     Rect[]? GetKeepOpenAreas()

@@ -27,6 +27,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Margen de 4 unidades de WPF para mantener abierta la isla en el borde interior, los laterales y el hueco entre controles y volumen. Verificado al 125 % con el movimiento del cursor en ambos anclajes y el cierre al salir del margen.
 - Indicador de estado en forma de cerebro, con contorno estático y halo corto. Verificado en Release al 125 % para reposo, reproducción y ocultación desde Ajustes.
 - Zona de reaparición ampliada a 300 por 20 unidades de WPF en el centro del borde configurado. Release verificado al 125 % arriba y abajo, con espera de 200 ms, cancelación al pasar rápido y respeto a la ocultación en la bandeja.
+- En los modos de ocultación, la isla también reaparece al dejar el cursor sobre el sitio donde se dibuja. El área queda separada del borde y no captura clics. Verificado arriba y abajo, sin cambios al indicador ni al diseño.
 
 ## Punto de reanudación de multimedia
 

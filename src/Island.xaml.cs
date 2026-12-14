@@ -15,6 +15,7 @@ public partial class Island : Window
 {
     const string Profile = "M22,0 C15,0 14,3 11,3 Q7,5 6,9 Q10,8 13,11 C-1,8 -4,24 5,26 C6,16 15,12 27,19 C38,25 42,10 31,10 C23,10 19,7 22,0 Z M28,22 C18,16 9,17 8,25 Q7,30 14,30 Q15,34 21,35 C17,27 23,23 28,22 Z M44,0 L27,0 C22,0 22,8 31,8 C45,8 43,24 32,24 C21,24 20,36 28,36 ";
     const uint SpiGetWorkArea = 0x0030;
+    const double HoverMargin = 4;
     readonly DispatcherTimer minute = new();
     readonly DispatcherTimer collapse = new() { Interval = TimeSpan.FromMilliseconds(180) };
     readonly DispatcherTimer edgeDwell = new() { Interval = TimeSpan.FromMilliseconds(200) };
@@ -41,7 +42,7 @@ public partial class Island : Window
     {
         InitializeComponent();
         fullscreen = new FullscreenMonitor(Dispatcher, ChangeFullscreen);
-        pointer = new DesktopPointerMonitor(Dispatcher, DismissOnOutsideClick, EdgeChanged);
+        pointer = new DesktopPointerMonitor(Dispatcher, DismissOnOutsideClick, EdgeChanged, HoverChanged);
         InitializeAudio();
         UpdateStatusLamp();
         Position();
@@ -59,8 +60,17 @@ public partial class Island : Window
             }, DispatcherPriority.ContextIdle);
         };
         DpiChanged += (_, _) => Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
-        IsVisibleChanged += (_, _) => UpdateQuickControls();
-        Pill.SizeChanged += (_, _) => DrawProfile();
+        IsVisibleChanged += (_, _) =>
+        {
+            UpdateQuickControls();
+            WatchPointer();
+        };
+        Pill.SizeChanged += (_, _) =>
+        {
+            DrawProfile();
+            if (expanded)
+                WatchPointer();
+        };
         DrawProfile();
         minute.Tick += (_, _) => UpdateClock();
         UpdateClock();
@@ -68,7 +78,8 @@ public partial class Island : Window
         collapse.Tick += (_, _) =>
         {
             collapse.Stop();
-            if (Pill.IsMouseOver || IsOverQuickControls || Pill.ContextMenu.IsOpen || panel?.IsOpen == true ||
+            if (Pill.IsMouseOver || IsOverQuickControls || pointer.IsInHoverArea ||
+                Pill.ContextMenu.IsOpen || panel?.IsOpen == true ||
                 (ShouldHide && pointer.IsAtEdge))
                 return;
 
@@ -165,6 +176,7 @@ public partial class Island : Window
             BrainPulse.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
         }
         RenderContent(DateTime.Now);
+        WatchPointer();
         completed?.Invoke();
     }
 
@@ -358,7 +370,48 @@ public partial class Island : Window
                 edge = new Rect(left, bottom ? screen.Bottom - depth : screen.Top, width, depth);
             }
         }
-        pointer.Watch(edge, panel?.IsOpen == true || VolumeIsOpen);
+        pointer.Watch(edge, panel?.IsOpen == true || VolumeIsOpen, GetKeepOpenAreas());
+    }
+
+    Rect[]? GetKeepOpenAreas()
+    {
+        var island = ScreenBounds(Pill);
+        if (!expanded || island.IsEmpty)
+            return null;
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var horizontal = HoverMargin * dpi.DpiScaleX;
+        var vertical = HoverMargin * dpi.DpiScaleY;
+        island = new Rect(island.X - horizontal, island.Y - (preferences.DockedAtBottom ? vertical : 0),
+            island.Width + 2 * horizontal, island.Height + vertical);
+        var controls = ScreenBounds(QuickBar);
+        if (controls.IsEmpty)
+            return [island];
+
+        // La holgura entre ambas filas conserva el hover y deja pasar los clics.
+        controls.Inflate(horizontal, vertical);
+        var volume = ScreenBounds(VolumeTray);
+        if (volume.IsEmpty)
+            return [island, controls];
+
+        volume.Inflate(horizontal, vertical);
+        return [island, controls, volume];
+    }
+
+    static Rect ScreenBounds(FrameworkElement element) =>
+        element.IsVisible && PresentationSource.FromVisual(element) is not null
+            ? new Rect(element.PointToScreen(new Point()),
+                element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight)))
+            : Rect.Empty;
+
+    void HoverChanged(bool inside)
+    {
+        if (!expanded || closing || inside != pointer.IsInHoverArea)
+            return;
+        if (inside)
+            collapse.Stop();
+        else
+            ScheduleCollapse();
     }
 
     void EdgeChanged(bool inside)

@@ -24,6 +24,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Bandeja y acceso de Inicio completados. La ocultación manual desactiva la detección del borde hasta mostrar Cortex. El acceso de Inicio recupera la instancia en ejecución y se puede anclar manualmente desde Windows. Release x64 autónomo verificado con el acceso instalado y una prueba de la bandeja en modo Automática.
 - Contador de Música corregido. En la reproducción del fallo, el cambio de 00:13 a 00:14 tardaba 0,32 s y con la corrección tardó 1,00 s. La prueba de Release cubrió la pausa, los saltos, el cambio y fin de pista y la ocultación del panel.
 - Barra rápida integrada en el centro del borde de la isla ampliada. El altavoz junto a la fecha se retira. Release verificado al 125 % en ambos anclajes, con el volumen por clic y cuatro comandos en una sesión multimedia silenciosa.
+- Margen de 4 unidades de WPF para mantener abierta la isla en el borde interior, los laterales y el hueco entre controles y volumen. Verificado al 125 % con el movimiento del cursor en ambos anclajes y el cierre al salir del margen.
 
 ## Punto de reanudación de multimedia
 

@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
 using Cortex.Media;
 using Cortex.Panels;
 
@@ -26,6 +27,8 @@ public partial class Island
         media = new WindowsMediaSessions(Dispatcher);
         systemVolume = new SystemVolume(Dispatcher);
         QuickPopup.CustomPopupPlacementCallback = PlaceQuickControls;
+        QuickPopup.Opened += (_, _) => RefreshPointerAfterLayout();
+        QuickPopup.Closed += (_, _) => WatchPointer();
         SyncQuickActions(media.State);
         VolumeSpeaker.IsEnabled = false;
         media.Changed += state =>
@@ -140,6 +143,7 @@ public partial class Island
         VolumeTray.Visibility = Visibility.Visible;
         SetVolumeToggleLabel("Ocultar volumen");
         WatchPointer();
+        RefreshPointerAfterLayout();
     }
 
     void CloseVolumeTray()
@@ -152,6 +156,7 @@ public partial class Island
         VolumeTray.Visibility = Visibility.Collapsed;
         SetVolumeToggleLabel("Mostrar volumen");
         WatchPointer();
+        RefreshPointerAfterLayout();
     }
 
     void SetVolumeToggleLabel(string label)
@@ -167,6 +172,8 @@ public partial class Island
     }
 
     void KeepQuickControlsOpen(object sender, MouseEventArgs e) => collapse.Stop();
+
+    void RefreshPointerAfterLayout() => Dispatcher.InvokeAsync(WatchPointer, DispatcherPriority.Loaded);
 
     async void QuickPreviousTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(false);
     async void QuickNextTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(true);

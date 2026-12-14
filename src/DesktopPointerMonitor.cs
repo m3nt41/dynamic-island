@@ -5,7 +5,7 @@ using System.Windows.Threading;
 
 namespace Cortex;
 
-// Observa el borde o las pulsaciones sin alterar su entrega a Windows.
+// Observa el puntero sin alterar la entrega de eventos a Windows.
 internal sealed class DesktopPointerMonitor
 {
     const int MouseLowLevel = 14;
@@ -13,29 +13,36 @@ internal sealed class DesktopPointerMonitor
     readonly Dispatcher dispatcher;
     readonly Action<Point, nint> pressed;
     readonly Action<bool> edgeChanged;
+    readonly Action<bool> hoverChanged;
     readonly HookCallback callback;
     nint hook;
     int generation;
     Rect edge = Rect.Empty;
+    Rect[]? hover;
     bool onEdge;
+    bool inHover;
     bool watchClicks;
 
-    internal DesktopPointerMonitor(Dispatcher dispatcher, Action<Point, nint> pressed, Action<bool> edgeChanged)
+    internal DesktopPointerMonitor(Dispatcher dispatcher, Action<Point, nint> pressed,
+        Action<bool> edgeChanged, Action<bool> hoverChanged)
     {
         this.dispatcher = dispatcher;
         this.pressed = pressed;
         this.edgeChanged = edgeChanged;
+        this.hoverChanged = hoverChanged;
         callback = OnMouse;
     }
 
     internal bool IsListening => hook != 0;
 
     internal bool IsAtEdge => !edge.IsEmpty && GetCursorPos(out var point) && edge.Contains(point.X, point.Y);
+    internal bool IsInHoverArea => hover is not null && GetCursorPos(out var point) && ContainsHover(point.X, point.Y);
 
-    internal void Watch(Rect screenEdge, bool clicks)
+    internal void Watch(Rect screenEdge, bool clicks, Rect[]? hoverAreas)
     {
         watchClicks = clicks;
-        if (screenEdge.IsEmpty && !clicks)
+        hover = hoverAreas;
+        if (screenEdge.IsEmpty && !clicks && hover is null)
         {
             Stop();
             return;
@@ -47,6 +54,10 @@ internal sealed class DesktopPointerMonitor
             edge = screenEdge;
             ReportEdge(IsAtEdge);
         }
+        if (hover is null)
+            inHover = false;
+        else
+            ReportHover(IsInHoverArea);
     }
 
     internal void Stop()
@@ -54,6 +65,8 @@ internal sealed class DesktopPointerMonitor
         ++generation;
         edge = Rect.Empty;
         onEdge = false;
+        hover = null;
+        inHover = false;
         watchClicks = false;
         if (IsListening)
         {
@@ -64,8 +77,15 @@ internal sealed class DesktopPointerMonitor
 
     nint OnMouse(int code, nint message, nint data)
     {
-        if (code == 0 && message == 0x0200 && !edge.IsEmpty)
-            ReportEdge(edge.Contains(Marshal.ReadInt32(data), Marshal.ReadInt32(data, sizeof(int))));
+        if (code == 0 && message == 0x0200 && (!edge.IsEmpty || hover is not null))
+        {
+            var x = Marshal.ReadInt32(data);
+            var y = Marshal.ReadInt32(data, sizeof(int));
+            if (!edge.IsEmpty)
+                ReportEdge(edge.Contains(x, y));
+            if (hover is not null)
+                ReportHover(ContainsHover(x, y));
+        }
         else if (code == 0 && watchClicks && message is 0x0201 or 0x0204 or 0x0207 or 0x020B)
         {
             var point = new NativePoint { X = Marshal.ReadInt32(data), Y = Marshal.ReadInt32(data, sizeof(int)) };
@@ -73,6 +93,26 @@ internal sealed class DesktopPointerMonitor
             Dispatch(() => pressed(new Point(point.X, point.Y), target));
         }
         return CallNextHookEx(0, code, message, data);
+    }
+
+    bool ContainsHover(int x, int y)
+    {
+        if (hover is null)
+            return false;
+        foreach (var area in hover)
+        {
+            if (area.Contains(x, y))
+                return true;
+        }
+        return false;
+    }
+
+    void ReportHover(bool inside)
+    {
+        if (inHover == inside)
+            return;
+        inHover = inside;
+        Dispatch(() => hoverChanged(inside));
     }
 
     void ReportEdge(bool inside)

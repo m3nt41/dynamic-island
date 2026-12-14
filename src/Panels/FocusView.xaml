@@ -1,0 +1,40 @@
+<UserControl x:Class="Cortex.Panels.FocusView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Foreground="#F6FAF9" IsVisibleChanged="VisibilityChanged">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="PanelTheme.xaml"/></ResourceDictionary.MergedDictionaries>
+   <Style x:Key="Preset" TargetType="RadioButton" BasedOn="{StaticResource PanelButton}">
+    <Setter Property="Margin" Value="4"/>
+    <Style.Triggers>
+     <Trigger Property="IsChecked" Value="True">
+      <Setter Property="Foreground" Value="#E3DAFE"/>
+      <Setter Property="Background" Value="#24BDA4FF"/>
+      <Setter Property="BorderBrush" Value="#66C2ADFF"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <StackPanel Margin="0,10">
+  <Grid Width="182" Height="182" HorizontalAlignment="Center" Margin="0,0,0,16">
+   <Ellipse Fill="#22272C" Stroke="#15FFFFFF" StrokeThickness="5"/>
+   <Ellipse x:Name="FullRing" Stroke="#B9A8FF" StrokeThickness="5"/>
+   <Path x:Name="Ring" Stroke="#B9A8FF" StrokeThickness="5" Stretch="None"/>
+   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+    <TextBlock Text="TIEMPO RESTANTE" FontSize="9" Foreground="#DDD4FF" TextAlignment="Center"/>
+    <TextBlock x:Name="Counter" Text="25:00" FontSize="41" FontWeight="Medium" TextAlignment="Center"/>
+   </StackPanel>
+  </Grid>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+   <RadioButton Content="5 min" Tag="5" Style="{StaticResource Preset}" Click="ChangePreset"/>
+   <RadioButton Content="15 min" Tag="15" Style="{StaticResource Preset}" Click="ChangePreset"/>
+   <RadioButton Content="25 min" Tag="25" Style="{StaticResource Preset}" IsChecked="True" Click="ChangePreset"/>
+  </StackPanel>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+   <Button x:Name="StartButton" Content="Iniciar" MinWidth="95" Margin="4" FontWeight="SemiBold"
+    Foreground="#182619" Background="#D1C3FF" BorderThickness="0" Style="{StaticResource PanelButton}" Click="StartOrPause"/>
+   <Button Content="Reiniciar" Margin="4" Style="{StaticResource PanelButton}" Click="Reset"/>
+  </StackPanel>
+ </StackPanel>
+</UserControl>

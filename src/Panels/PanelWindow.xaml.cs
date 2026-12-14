@@ -1,0 +1,195 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace Cortex.Panels;
+
+public partial class PanelWindow : Window
+{
+    const double ShadowMargin = 24;
+    const double DockOffset = 74;
+    readonly FrameworkElement?[] views = new FrameworkElement[4];
+    readonly RadioButton[] tabs;
+    Rect workArea;
+    bool bottom;
+    int selected;
+    int transition;
+
+    public PanelWindow()
+    {
+        InitializeComponent();
+        tabs = [Music, FocusTab, Notices, Settings];
+        ShowTab(0, false);
+        SizeChanged += (_, _) => Align();
+    }
+
+    internal bool IsOpen { get; private set; }
+    internal event Action? Dismissed;
+    internal event Action<bool>? DockChanged;
+
+    internal void Place(Rect area, bool dockAtBottom)
+    {
+        workArea = area;
+        bottom = dockAtBottom;
+        Width = Math.Min(444, area.Width * .94) + 2 * ShadowMargin;
+        MaxHeight = Math.Max(1, area.Height - DockOffset + ShadowMargin);
+        MotionRoot.RenderTransformOrigin = new Point(.5, bottom ? 1 : 0);
+        if (views[3] is SettingsView settings)
+            settings.ShowDock(bottom);
+        Align();
+    }
+
+    void Align()
+    {
+        if (workArea.IsEmpty || workArea.Width == 0)
+            return;
+
+        Left = workArea.Left + (workArea.Width - Width) / 2;
+        Top = bottom ? workArea.Bottom - DockOffset - ActualHeight + ShadowMargin
+            : workArea.Top + DockOffset - ShadowMargin;
+    }
+
+    internal void OpenAt(Rect area, bool dockAtBottom)
+    {
+        ++transition;
+        IsOpen = true;
+        var wasVisible = IsVisible;
+        Place(area, dockAtBottom);
+        MotionRoot.IsHitTestVisible = true;
+        if (!wasVisible)
+            Show();
+        Activate();
+        Focus();
+
+        var duration = SystemParameters.ClientAreaAnimation ? 360 : 0;
+        Animate(MotionRoot, OpacityProperty, wasVisible ? MotionRoot.Opacity : 0, 1, duration, .19, .83);
+        Animate(Unfold, ScaleTransform.ScaleXProperty, wasVisible ? Unfold.ScaleX : .78, 1, duration, .19, .83);
+        Animate(Unfold, ScaleTransform.ScaleYProperty, wasVisible ? Unfold.ScaleY : .32, 1, duration, .19, .83);
+    }
+
+    internal void Dismiss()
+    {
+        if (!IsOpen)
+            return;
+
+        var current = ++transition;
+        IsOpen = false;
+        MotionRoot.IsHitTestVisible = false;
+        Dismissed?.Invoke();
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            Hide();
+            return;
+        }
+
+        Animate(Unfold, ScaleTransform.ScaleXProperty, Unfold.ScaleX, .95, 160, .3, 0);
+        Animate(Unfold, ScaleTransform.ScaleYProperty, Unfold.ScaleY, .84, 160, .3, 0);
+        Animate(MotionRoot, OpacityProperty, MotionRoot.Opacity, 0, 160, .3, 0, () =>
+        {
+            if (current == transition)
+                Hide();
+        });
+    }
+
+    void HandleKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true })
+            return;
+        e.Handled = true;
+        Dismiss();
+    }
+
+    void CheckSurface(object sender, MouseButtonEventArgs e)
+    {
+        if (!ContainsSurfacePoint(e.GetPosition(Surface)))
+            Dismiss();
+    }
+
+    internal bool ContainsScreenPoint(Point screenPoint) => ContainsSurfacePoint(Surface.PointFromScreen(screenPoint));
+
+    bool ContainsSurfacePoint(Point point) =>
+        new RectangleGeometry(new Rect(Surface.RenderSize), 28, 28).FillContains(point);
+
+    void SelectTab(object sender, RoutedEventArgs e)
+    {
+        var index = Array.IndexOf(tabs, sender);
+        if (index >= 0 && index != selected)
+            ShowTab(index, true);
+    }
+
+    void ShowTab(int index, bool animate)
+    {
+        selected = index;
+        tabs[index].IsChecked = true;
+        Page.Content = views[index] ??= index switch
+        {
+            0 => CreateMusic(),
+            1 => new FocusView(),
+            2 => new NoticesView(),
+            _ => CreateSettings()
+        };
+        if (Page.Content is MusicView music)
+            ApplyTone(music.Tone);
+        else
+            ApplyTone(Color.FromRgb(173, 248, 216));
+        MusicGlow.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PageScroll.ScrollToTop();
+        MoveMarker(animate);
+        var duration = animate && SystemParameters.ClientAreaAnimation ? 230 : 0;
+        Animate(Page, OpacityProperty, 0, 1, duration, .2, .8);
+        Animate(PageOffset, TranslateTransform.YProperty, 5, 0, duration, .2, .8);
+    }
+
+    MusicView CreateMusic()
+    {
+        var player = new MusicView();
+        player.ToneChanged += ApplyTone;
+        return player;
+    }
+
+    SettingsView CreateSettings()
+    {
+        var settings = new SettingsView();
+        settings.ShowDock(bottom);
+        settings.DockChanged += value => DockChanged?.Invoke(value);
+        return settings;
+    }
+
+    void ApplyTone(Color tone)
+    {
+        var accent = new SolidColorBrush(tone);
+        accent.Freeze();
+        Resources["PanelAccent"] = accent;
+        tone.A = 48;
+        MusicTint.Color = tone;
+    }
+
+    void TrackSizeChanged(object sender, SizeChangedEventArgs e) => MoveMarker(false);
+
+    void MoveMarker(bool animate)
+    {
+        TabMarker.Width = TabTrack.ActualWidth / 4;
+        var duration = animate && SystemParameters.ClientAreaAnimation ? 250 : 0;
+        Animate(MarkerOffset, TranslateTransform.XProperty, MarkerOffset.X,
+            selected * TabMarker.Width, duration, .2, .75);
+    }
+
+    static void Animate(IAnimatable target, DependencyProperty property, double from, double to,
+        int milliseconds, double x, double y, Action? completed = null)
+    {
+        target.BeginAnimation(property, null);
+        ((DependencyObject)target).SetValue(property, to);
+        if (milliseconds == 0)
+            return;
+        var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        animation.KeyFrames.Add(new SplineDoubleKeyFrame(to,
+            KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(milliseconds)), new KeySpline(x, y, .25, 1)));
+        if (completed is not null)
+            animation.Completed += (_, _) => completed();
+        target.BeginAnimation(property, animation);
+    }
+}

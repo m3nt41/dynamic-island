@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Material de identidad conservado localmente.
+/Referencia/Cortex-iconos.zip
+/Referencia/Cortex.ico
+/Referencia/Cortex.png
+/Referencia/Cortex.svg
+/Referencia/identidad.html
+/src/Cortex.ico

@@ -1,0 +1,290 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <SolidColorBrush x:Key="PanelAccent" Color="#ADF8D8"/>
+ <SolidColorBrush x:Key="PanelText" Color="#F6FAF9"/>
+ <SolidColorBrush x:Key="PanelMuted" Color="#ADB6BC"/>
+ <Geometry x:Key="MusicIcon">M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0</Geometry>
+ <Geometry x:Key="FocusIcon">M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 13l4-4M10 1h4</Geometry>
+ <Geometry x:Key="BellIcon">M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0</Geometry>
+ <Geometry x:Key="SettingsIcon">M3 7h5m5 0h8M3 17h9m5 0h4M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0</Geometry>
+ <Geometry x:Key="RepeatIcon">M4 11V9Q4 5 8 5H19L16 2M19 5L16 8M20 13V15Q20 19 16 19H5L8 22M5 19L8 16</Geometry>
+ <Geometry x:Key="NextIcon">M4 4L17 12L4 20Z M17 4H20V20H17Z</Geometry>
+ <Geometry x:Key="PlayIcon">M9 4L22 12L9 20Z</Geometry>
+ <Geometry x:Key="PauseIcon">M7 5H10V19H7Z M14 5H17V19H14Z</Geometry>
+ <Geometry x:Key="VolumeIcon">M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12</Geometry>
+ <Geometry x:Key="MuteIcon">M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6</Geometry>
+ <Geometry x:Key="Chevron">M2,4 L6,8 10,4</Geometry>
+ <DrawingImage x:Key="SourceMark">
+  <DrawingImage.Drawing>
+   <DrawingGroup>
+    <GeometryDrawing Brush="#334044" Geometry="M16,1 H48 Q63,1 63,16 V48 Q63,63 48,63 H16 Q1,63 1,48 V16 Q1,1 16,1Z"/>
+    <DrawingGroup>
+     <DrawingGroup.Transform><MatrixTransform Matrix="1.11,0,0,1.11,6,12"/></DrawingGroup.Transform>
+     <GeometryDrawing Brush="#A9F6D6" Geometry="M22 0 C15 0 14 3 11 3 Q7 5 6 9 Q10 8 13 11 C-1 8 -4 24 5 26 C6 16 15 12 27 19 C38 25 42 10 31 10 C23 10 19 7 22 0 Z M28 22 C18 16 9 17 8 25 Q7 30 14 30 Q15 34 21 35 C17 27 23 23 28 22 Z M28 0 C23 0 23 7 31 7 Q37 7 41 11 C46 15 50 9 45 5 Q39 0 28 0 Z M29 36 C22 36 23 26 31 26 Q37 26 41 23 C47 19 50 26 45 30 Q39 36 29 36 Z"/>
+    </DrawingGroup>
+   </DrawingGroup>
+  </DrawingImage.Drawing>
+ </DrawingImage>
+ <DrawingImage x:Key="VolumeBrain">
+  <DrawingImage.Drawing>
+   <DrawingGroup>
+    <GeometryDrawing Brush="#162123" Geometry="M15 20Q11 22 8 19Q2 21 2 16Q0 13 3 11Q2 7 6 6Q7 2 11 3Q14 0 17 2Q21 0 23 4Q27 3 28 8Q31 9 30 13Q32 16 29 18Q30 23 24 23L25 26Q25 28 23 27Q21 24 18 24Q13 23 15 20Q15 17 18 17 M3 11l1.5 1M6 6l1 1.6M11 3l1 2M17 2v2M23 4l-1 2M28 8l-1.5 1M29 18h-4M8 19v-2M24 23h-3 M6 14Q6 11 10 11Q11 8 14 9Q16 9 17 7M11 16Q11 13 14 13M19 14Q19 11 22 11Q24 11 24 9M20 19Q23 19 23 16">
+     <GeometryDrawing.Pen><Pen Brush="#C2FFE4" Thickness="1.65" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+    </GeometryDrawing>
+   </DrawingGroup>
+  </DrawingImage.Drawing>
+ </DrawingImage>
+
+ <Style x:Key="PanelFocus">
+  <Setter Property="Control.Template">
+   <Setter.Value>
+    <ControlTemplate><Border BorderBrush="{DynamicResource PanelAccent}" BorderThickness="2" CornerRadius="14" Margin="1"/></ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="PanelButton" TargetType="ButtonBase">
+  <Setter Property="Foreground" Value="{StaticResource PanelText}"/>
+  <Setter Property="Background" Value="#12FFFFFF"/>
+  <Setter Property="BorderBrush" Value="#25FFFFFF"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Padding" Value="12,8"/>
+  <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource PanelFocus}"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="ButtonBase">
+     <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="25" Padding="{TemplateBinding Padding}">
+      <Grid>
+       <Border x:Name="Hover" CornerRadius="25" Background="White" Opacity="0"/>
+       <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+        VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Grid>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".08"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".16"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value=".45"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
+  <Setter Property="Background" Value="Transparent"/>
+  <Setter Property="BorderThickness" Value="0"/>
+  <Setter Property="Padding" Value="7"/>
+ </Style>
+ <Style x:Key="IconToggle" TargetType="ToggleButton" BasedOn="{StaticResource PanelButton}">
+  <Setter Property="Background" Value="Transparent"/>
+  <Setter Property="BorderThickness" Value="0"/>
+  <Setter Property="Padding" Value="7"/>
+  <Style.Triggers>
+   <Trigger Property="IsChecked" Value="True">
+    <Setter Property="Foreground" Value="{DynamicResource PanelAccent}"/>
+    <Setter Property="Background" Value="#16FFFFFF"/>
+   </Trigger>
+  </Style.Triggers>
+ </Style>
+ <Style x:Key="PanelSlider" TargetType="Slider">
+  <Setter Property="Foreground" Value="{DynamicResource PanelAccent}"/>
+  <Setter Property="Height" Value="20"/>
+  <Setter Property="IsMoveToPointEnabled" Value="True"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource PanelFocus}"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="Slider">
+     <Grid Background="Transparent">
+      <Border x:Name="Rail" Height="4" CornerRadius="8" Background="#30FFFFFF"/>
+      <Track x:Name="PART_Track" VerticalAlignment="Center">
+       <Track.DecreaseRepeatButton>
+        <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+         <RepeatButton.Template>
+          <ControlTemplate TargetType="RepeatButton">
+           <Grid Background="Transparent"><Border x:Name="Progress" Height="4" CornerRadius="8"
+            Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/></Grid>
+           <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="SettingScale">
+             <Setter TargetName="Progress" Property="Height" Value="17"/>
+            </DataTrigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </RepeatButton.Template>
+        </RepeatButton>
+       </Track.DecreaseRepeatButton>
+       <Track.IncreaseRepeatButton>
+        <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+         <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+        </RepeatButton>
+       </Track.IncreaseRepeatButton>
+       <Track.Thumb>
+        <Thumb x:Name="Knob" Width="10" Height="10">
+         <Thumb.Template>
+          <ControlTemplate TargetType="Thumb">
+           <Grid>
+            <Ellipse x:Name="Dot" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/>
+            <Image Source="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}"/>
+           </Grid>
+           <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="{StaticResource VolumeBrain}">
+             <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Slider}}" Value="SettingScale">
+             <Setter TargetName="Dot" Property="Fill" Value="#EDFDF6"/>
+            </DataTrigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Thumb.Template>
+        </Thumb>
+       </Track.Thumb>
+      </Track>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="Tag" Value="{StaticResource VolumeBrain}">
+       <Setter TargetName="Knob" Property="Width" Value="20"/>
+       <Setter TargetName="Knob" Property="Height" Value="18"/>
+      </Trigger>
+      <Trigger Property="Tag" Value="SettingScale">
+       <Setter TargetName="Rail" Property="Height" Value="17"/>
+       <Setter TargetName="Knob" Property="Width" Value="12"/>
+       <Setter TargetName="Knob" Property="Height" Value="12"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="PanelSwitch" TargetType="CheckBox">
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource PanelFocus}"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="CheckBox">
+     <Border x:Name="Track" Background="#5B6066" Width="34" Height="20" CornerRadius="10" Padding="3">
+      <Ellipse x:Name="Knob" Width="14" HorizontalAlignment="Left" Fill="White"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+       <Setter TargetName="Track" Property="Background" Value="#A4F6CE"/>
+       <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+       <Setter TargetName="Knob" Property="Fill" Value="#193C30"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="PanelSelect" TargetType="ComboBox">
+  <Setter Property="Background" Value="#171D22"/>
+  <Setter Property="Foreground" Value="#E2E7EB"/>
+  <Setter Property="FontSize" Value="12"/>
+  <Setter Property="MaxWidth" Value="188"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource PanelFocus}"/>
+  <Setter Property="ItemContainerStyle">
+   <Setter.Value>
+    <Style TargetType="ComboBoxItem">
+     <Setter Property="Foreground" Value="#E2E7EB"/>
+     <Setter Property="Padding" Value="8,5"/>
+     <Setter Property="Template">
+      <Setter.Value>
+       <ControlTemplate TargetType="ComboBoxItem">
+        <Border x:Name="Item" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="#21ADF8D8"/></Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </Setter.Value>
+     </Setter>
+    </Style>
+   </Setter.Value>
+  </Setter>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="ComboBox">
+     <Grid>
+      <ToggleButton Focusable="False" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+       <ToggleButton.Template>
+        <ControlTemplate TargetType="ToggleButton">
+         <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="8,5"><ContentPresenter/></Border>
+        </ControlTemplate>
+       </ToggleButton.Template>
+       <DockPanel>
+        <Path DockPanel.Dock="Right" Data="{StaticResource Chevron}" Stroke="#BAC2C6" StrokeThickness="1.4"
+         Margin="8,0,0,0" VerticalAlignment="Center"/>
+        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+       </DockPanel>
+      </ToggleButton>
+      <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+       IsOpen="{TemplateBinding IsDropDownOpen}" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+       <Border Background="#232B31" BorderBrush="#35FFFFFF" BorderThickness="1" CornerRadius="9" Padding="3"
+        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+        <ScrollViewer MaxHeight="240"><ItemsPresenter/></ScrollViewer>
+       </Border>
+      </Popup>
+     </Grid>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="SettingRow" TargetType="HeaderedContentControl">
+  <Setter Property="Foreground" Value="#D0D7DA"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="HeaderedContentControl">
+     <Border BorderBrush="#0AFFFFFF" BorderThickness="0,1,0,0" Padding="13,6" MinHeight="43">
+      <DockPanel>
+       <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+       <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+      </DockPanel>
+     </Border>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="SettingsGroup" TargetType="Expander">
+  <Setter Property="Foreground" Value="#F1F4F7"/>
+  <Setter Property="Margin" Value="0,0,0,7"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="Expander">
+     <Border x:Name="Card" Background="#06FFFFFF" BorderBrush="#0CFFFFFF" BorderThickness="1" CornerRadius="16">
+      <StackPanel>
+       <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+        FocusVisualStyle="{StaticResource PanelFocus}" Foreground="{TemplateBinding Foreground}" Cursor="Hand">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border Background="Transparent" Padding="13">
+           <DockPanel>
+            <Path x:Name="Arrow" DockPanel.Dock="Right" Data="{StaticResource Chevron}" Stroke="{TemplateBinding Foreground}"
+             StrokeThickness="1.4" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"/>
+            <ContentPresenter VerticalAlignment="Center"/>
+           </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+        <ContentPresenter ContentSource="Header" TextElement.FontWeight="SemiBold"/>
+       </ToggleButton>
+       <ContentPresenter x:Name="Rows" Visibility="Collapsed"/>
+      </StackPanel>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsExpanded" Value="True">
+       <Setter TargetName="Rows" Property="Visibility" Value="Visible"/>
+       <Setter TargetName="Card" Property="Background" Value="#09CAFFED"/>
+       <Setter TargetName="Card" Property="BorderBrush" Value="#24B9FCE2"/>
+       <Setter Property="Foreground" Value="{DynamicResource PanelAccent}"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+</ResourceDictionary>

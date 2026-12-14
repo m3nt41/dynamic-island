@@ -1,0 +1,30 @@
+<Window x:Class="Cortex.Island" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Cortex" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ResizeMode="NoResize" ShowActivated="False" Width="449" Height="51" FontFamily="Segoe UI" Foreground="White" PreviewKeyDown="HandlePanelKey">
+ <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="220" Height="36" x:Name="Pill" Background="#01000000" MouseEnter="Expand" MouseLeave="Leave" MouseLeftButtonUp="TogglePanel">
+  <Grid.LayoutTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3"/></Grid.LayoutTransform>
+  <Grid.ContextMenu>
+    <ContextMenu Opened="MenuOpened" Closed="MenuClosed">
+    <MenuItem Header="Arriba" Click="Up"/>
+    <MenuItem Header="Abajo" Click="Down"/>
+    <Separator/>
+    <MenuItem Header="Salir de Cortex" Click="ExitApp"/>
+   </ContextMenu>
+  </Grid.ContextMenu>
+  <Path x:Name="Shell" Stretch="None" Stroke="#45FFFFFF" StrokeThickness=".55">
+   <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#292E32" Offset="0"/><GradientStop Color="#111418" Offset="1"/></LinearGradientBrush></Path.Fill>
+  </Path>
+  <Path x:Name="BrainPulse" Stretch="None" IsHitTestVisible="False" Opacity="0"
+   Data="M22,0 C19,7 23,10 31,10 C42,10 38,25 27,19 C15,12 6,16 5,26"
+   Stroke="#A6FFD6" StrokeThickness=".85" StrokeDashArray="8.235 117.647"
+   StrokeDashCap="Round">
+   <Path.Effect><DropShadowEffect Color="#65FFBC" ShadowDepth="0" BlurRadius="2"/></Path.Effect>
+  </Path>
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="48,0,30,0">
+   <TextBlock x:Name="DateLabel" Foreground="#CCD5D8" VerticalAlignment="Center"/>
+   <TextBlock x:Name="TimeLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </StackPanel>
+  <Ellipse HorizontalAlignment="Right" Margin="0,0,16,0" Width="6" Height="6" Fill="#ADFFCA">
+   <Ellipse.Effect><DropShadowEffect Color="#ADFFCA" ShadowDepth="0" BlurRadius="7"/></Ellipse.Effect>
+  </Ellipse>
+ </Grid>
+</Window>

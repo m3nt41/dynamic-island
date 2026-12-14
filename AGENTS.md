@@ -1,0 +1,14 @@
+# Cortex
+Trabaja en español con C# y WPF en src. Conserva Referencia como patrón visual interactivo, sin modificarlo. Mantén el trazado SVG, el contraste sobre negro y la firma BY M3NT41 solo en tamaños grandes.
+
+## Primera prueba en Windows
+Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descarga oficial. Compila en Release y lanza una sola instancia según README.md. Corrige errores de compilación o arranque. Comprueba lo que puedas observar y distingue lo pendiente. No instales servicios ni configures el inicio automático.
+- Contrasta con Referencia/index.html al 100, 125 y 150 % de escala de pantalla. La isla usa escala interna 130 %, altura base 36 y ancho 220 a 342. Expansión 400 ms y espera de salida 180 ms.
+- Recorre los huecos del cerebro y comprueba que no se contraiga. Comprueba que fuera de la isla se pueda hacer clic en otras ventanas. Prueba el menú contextual arriba, abajo y salir.
+- Mide CPU y memoria en reposo visible y tras varias expansiones. Evita sondeo continuo. Informa de resultados antes de avanzar.
+
+## Siguientes fases
+1. Abrir el panel con clic. Migrar Música, Enfoque, Avisos y Ajustes y persistir preferencias. Preservar la elección de contenido en reposo y evitar cortes de letras. Sin importar audio ni ajustes de velocidad.
+2. Ocultación sin muesca en pantalla completa. Borde central durante 200 ms abre directamente expandida. Al salir contraer y ocultar. Transiciones directas de canción y mensaje sin destellos de fecha ni hora.
+3. Integrar sesiones multimedia de Windows (GSMTC) según disponibilidad del reproductor. Core Audio para volumen. Mantener altavoz oculto hasta expandir, barra con cerebro, margen vertical y captura durante arrastre. Sin flechas globales. Actualizar indicador por eventos.
+4. Probar varias pantallas y sesiones largas en Windows antes de distribuir.

@@ -1,0 +1,12 @@
+<UserControl x:Class="Cortex.Panels.PanelIcon"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Name="Icon" Focusable="False" IsHitTestVisible="False">
+ <Viewbox>
+  <Grid Width="24" Height="24">
+   <Path Data="{Binding Data, ElementName=Icon}" Stroke="{Binding Foreground, ElementName=Icon}"
+    StrokeThickness="{Binding LineWidth, ElementName=Icon}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+    StrokeLineJoin="Round" Fill="{Binding Fill, ElementName=Icon}" Stretch="None"/>
+  </Grid>
+ </Viewbox>
+</UserControl>

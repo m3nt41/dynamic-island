@@ -21,7 +21,7 @@ El historial de avisos usa datos de prueba. Pulsa una fila para ver el mensaje e
 
 Música usa la sesión multimedia que Windows tiene seleccionada. El nombre del reproductor, el título, el artista, la portada y los botones disponibles dependen de lo que esa sesión publique. Si la sesión no informa la duración, el panel muestra guiones y desactiva el avance por la barra.
 
-Al expandir la isla aparece el altavoz si hay una salida de audio. Acerca el cursor para abrir la barra, arrastra el cerebro para ajustar el volumen o pulsa el altavoz para silenciar. La barra y el panel reflejan los cambios del dispositivo de salida multimedia predeterminado de Windows. La integración usa las API de Windows disponibles desde la compilación 19041.
+Al expandir la isla aparece una barra de controles centrada y separada. Se abre hacia el interior de la pantalla y ofrece **Anterior**, **Reproducir/Pausar** y **Siguiente** cuando el reproductor los admite. Pulsa el altavoz de la barra para desplegar o cerrar el volumen y arrastra el cerebro para ajustarlo. El panel de Música también permite silenciar. Ambos controles reflejan la salida multimedia predeterminada de Windows. La integración usa las API de Windows disponibles desde la compilación 19041.
 
 ## Visibilidad y cierre
 

@@ -10,7 +10,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 ## Siguientes fases
 1. Abrir el panel con clic. Migrar Música, Enfoque, Avisos y Ajustes y persistir preferencias. Preservar la elección de contenido en reposo y evitar cortes de letras. Sin importar audio ni ajustes de velocidad.
 2. Ocultación sin muesca en pantalla completa. Borde central durante 200 ms abre directamente expandida. Al salir contraer y ocultar. Transiciones directas de canción y mensaje sin destellos de fecha ni hora.
-3. Integrar sesiones multimedia de Windows (GSMTC) según disponibilidad del reproductor. Core Audio para volumen. Mantener altavoz oculto hasta expandir, barra con cerebro, margen vertical y captura durante arrastre. Sin flechas globales. Actualizar indicador por eventos.
+3. Integrar sesiones multimedia de Windows (GSMTC) según disponibilidad del reproductor. Core Audio para volumen. Mostrar el altavoz en la barra de controles al expandir y abrir el volumen al pulsarlo. Mantener el cerebro, el margen vertical y la captura durante arrastre. Sin flechas globales. Actualizar indicador por eventos.
 4. Revisar los controles nativos, el cierre y la ocultación automática. Dejar las sesiones largas para más adelante.
 
 ## Seguimiento
@@ -23,6 +23,7 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Ronda de controles completada. Salir de Cortex cierra la aplicación con el panel abierto. Enfoque inicia, pausa y reinicia, y los avisos de prueba se pueden vaciar. Los tres modos de visibilidad y los dos anclajes pasaron las pruebas cortas en Release.
 - Bandeja y acceso de Inicio completados. La ocultación manual desactiva la detección del borde hasta mostrar Cortex. El acceso de Inicio recupera la instancia en ejecución y se puede anclar manualmente desde Windows. Release x64 autónomo verificado con el acceso instalado y una prueba de la bandeja en modo Automática.
 - Contador de Música corregido. En la reproducción del fallo, el cambio de 00:13 a 00:14 tardaba 0,32 s y con la corrección tardó 1,00 s. La prueba de Release cubrió la pausa, los saltos, el cambio y fin de pista y la ocultación del panel.
+- Barra rápida aprobada e implementada. Los controles van centrados en una cápsula separada y el altavoz junto a la fecha se retira. Release verificado al 125 % en ambos anclajes, con volumen por clic y comandos multimedia en una sesión silenciosa.
 
 ## Punto de reanudación de multimedia
 

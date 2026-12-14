@@ -1,11 +1,11 @@
 using System;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
-using System.Windows.Threading;
 using Cortex.Media;
 using Cortex.Panels;
 
@@ -13,23 +13,32 @@ namespace Cortex;
 
 public partial class Island
 {
-    readonly DispatcherTimer volumeGrace = new() { Interval = TimeSpan.FromMilliseconds(140) };
     WindowsMediaSessions media = null!;
     SystemVolume systemVolume = null!;
     bool updatingVolume;
     bool draggingVolume;
     bool playbackIndicator;
+    bool VolumeIsOpen => VolumeTray.Visibility == Visibility.Visible;
+    bool IsOverQuickControls => QuickPopup.IsOpen && (QuickBar.IsMouseOver || VolumeTray.IsMouseOver || draggingVolume);
 
     void InitializeAudio()
     {
         media = new WindowsMediaSessions(Dispatcher);
         systemVolume = new SystemVolume(Dispatcher);
+        QuickPopup.CustomPopupPlacementCallback = PlaceQuickControls;
+        SyncQuickActions(media.State);
+        VolumeSpeaker.IsEnabled = false;
         media.Changed += state =>
         {
             playingTrack = state.Playing && !string.IsNullOrWhiteSpace(state.Title) ? state.Title : null;
+            SyncQuickActions(state);
             if (playbackIndicator != state.Playing)
             {
                 playbackIndicator = state.Playing;
+                QuickPlayGlyph.Data = (Geometry)FindResource(state.Playing ? "PauseIcon" : "PlayIcon");
+                var action = state.Playing ? "Pausar" : "Reproducir";
+                AutomationProperties.SetName(QuickPlay, action);
+                QuickPlay.ToolTip = action;
                 var color = state.Playing ? Color.FromRgb(119, 190, 255) : Color.FromRgb(173, 255, 202);
                 var brush = new SolidColorBrush(color);
                 brush.Freeze();
@@ -45,12 +54,6 @@ public partial class Island
                 RenderContent(DateTime.Now);
         };
         systemVolume.Changed += ShowSystemVolume;
-        volumeGrace.Tick += (_, _) =>
-        {
-            volumeGrace.Stop();
-            if (!VolumeSpeaker.IsMouseOver && !VolumeTray.IsMouseOver && !draggingVolume)
-                CloseVolumeTray();
-        };
     }
 
     void StartAudio()
@@ -61,7 +64,7 @@ public partial class Island
 
     void StopAudio()
     {
-        CloseVolumeTray();
+        CloseQuickControls();
         systemVolume.Dispose();
         media.Dispose();
     }
@@ -72,13 +75,35 @@ public partial class Island
         panel?.ShowPlaybackIndicator(playbackIndicator);
     }
 
-    void UpdateSpeaker()
+    void SyncQuickActions(MediaSessionState state)
     {
-        var show = expanded && systemVolume.State is not null && notice is null;
-        VolumeSpeaker.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        Readout.Margin = new Thickness(show ? 91 : 48, 0, 30, 0);
-        if (!show)
-            CloseVolumeTray();
+        QuickPrevious.IsEnabled = state.CanPrevious;
+        QuickNext.IsEnabled = state.CanNext;
+        QuickPlay.IsEnabled = state.CanPlayPause;
+        UpdateQuickControls();
+    }
+
+    void UpdateQuickControls()
+    {
+        if (!closing && !HiddenInTray && IsVisible && expanded && !hiding && notice is null &&
+            !Pill.ContextMenu.IsOpen && panel?.IsVisible != true &&
+            (VolumeSpeaker.IsEnabled || QuickPrevious.IsEnabled || QuickNext.IsEnabled || QuickPlay.IsEnabled))
+            QuickPopup.IsOpen = true;
+        else
+            CloseQuickControls();
+    }
+
+    void ArrangeQuickControls(bool bottom)
+    {
+        Grid.SetRow(QuickBar, bottom ? 1 : 0);
+        Grid.SetRow(VolumeTray, bottom ? 0 : 1);
+        VolumeTray.Margin = bottom ? new Thickness(0, 0, 0, 4) : new Thickness(0, 4, 0, 0);
+    }
+
+    CustomPopupPlacement[] PlaceQuickControls(Size popup, Size target, Point offset)
+    {
+        var y = preferences.DockedAtBottom ? -popup.Height - 4 : target.Height + 4;
+        return [new(new Point((target.Width - popup.Width) / 2, y), PopupPrimaryAxis.Horizontal)];
     }
 
     void ShowSystemVolume(VolumeState? state)
@@ -89,59 +114,57 @@ public partial class Island
         MiniVolume.IsEnabled = state is not null;
         updatingVolume = false;
         SpeakerGlyph.Data = (Geometry)FindResource(MusicView.VolumeIcon(state));
-        AutomationProperties.SetName(VolumeSpeaker, state?.Muted == true ? "Activar sonido" : "Silenciar");
-        UpdateSpeaker();
+        VolumeSpeaker.IsEnabled = state is not null;
+        if (state is null)
+            CloseVolumeTray();
+        UpdateQuickControls();
         panel?.ShowVolume(state);
     }
 
-    void OpenVolumeTray(object sender, MouseEventArgs e)
+    void ToggleVolumeTray(object sender, RoutedEventArgs e)
     {
-        if (!expanded || hiding || notice is not null || systemVolume.State is null)
+        if (!QuickPopup.IsOpen || !VolumeSpeaker.IsEnabled)
             return;
-        volumeGrace.Stop();
-        collapse.Stop();
-        VolumePopup.Placement = preferences.DockedAtBottom ? PlacementMode.Top : PlacementMode.Bottom;
-        VolumePopup.VerticalOffset = preferences.DockedAtBottom ? -4 : 4;
-        VolumePopup.IsOpen = true;
-    }
-
-    void KeepVolumeOpen(object sender, MouseEventArgs e)
-    {
-        volumeGrace.Stop();
-        collapse.Stop();
-    }
-
-    void ScheduleVolumeClose(object sender, MouseEventArgs e)
-    {
-        if (VolumePopup.IsOpen)
-            volumeGrace.Start();
+        e.Handled = true;
+        if (VolumeIsOpen)
+        {
+            CloseVolumeTray();
+            return;
+        }
+        VolumeTray.Visibility = Visibility.Visible;
+        SetVolumeToggleLabel("Ocultar volumen");
+        WatchPointer();
     }
 
     void CloseVolumeTray()
     {
-        volumeGrace.Stop();
+        if (!VolumeIsOpen)
+            return;
         draggingVolume = false;
         if (MiniVolume.IsMouseCaptured)
             MiniVolume.ReleaseMouseCapture();
-        VolumePopup.IsOpen = false;
-    }
-
-    void VolumePopupChanged(object? sender, EventArgs e)
-    {
-        if (closing)
-            return;
-        if (panel?.IsVisible == true)
-            panel.Place(GetWorkArea(), preferences.DockedAtBottom, VolumePopup.IsOpen);
+        VolumeTray.Visibility = Visibility.Collapsed;
+        SetVolumeToggleLabel("Mostrar volumen");
         WatchPointer();
-        if (expanded && !VolumePopup.IsOpen && IsVisible)
-            ScheduleCollapse();
     }
 
-    void MuteSystemVolume(object sender, RoutedEventArgs e)
+    void SetVolumeToggleLabel(string label)
     {
-        e.Handled = true;
-        systemVolume.ToggleMute();
+        AutomationProperties.SetName(VolumeSpeaker, label);
+        VolumeSpeaker.ToolTip = label;
     }
+
+    void CloseQuickControls()
+    {
+        CloseVolumeTray();
+        QuickPopup.IsOpen = false;
+    }
+
+    void KeepQuickControlsOpen(object sender, MouseEventArgs e) => collapse.Stop();
+
+    async void QuickPreviousTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(false);
+    async void QuickNextTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(true);
+    async void QuickPlayPause(object sender, RoutedEventArgs e) => await media.PlayPauseAsync();
 
     void MiniVolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -155,7 +178,6 @@ public partial class Island
         if (!MiniVolume.CaptureMouse())
             return;
         collapse.Stop();
-        volumeGrace.Stop();
         draggingVolume = true;
         SetVolumeAtPointer(e);
         e.Handled = true;
@@ -182,8 +204,8 @@ public partial class Island
             return;
         draggingVolume = false;
         ShowSystemVolume(systemVolume.State);
-        if (!VolumeTray.IsMouseOver && !VolumeSpeaker.IsMouseOver)
-            volumeGrace.Start();
+        if (!IsOverQuickControls)
+            ScheduleCollapse();
     }
 
     void SetVolumeAtPointer(MouseEventArgs e)

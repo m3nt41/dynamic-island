@@ -11,6 +11,7 @@ namespace Cortex.Panels;
 public partial class PanelWindow : Window
 {
     const double ShadowMargin = 24;
+    const double DockOffset = 74;
     readonly FrameworkElement?[] views = new FrameworkElement[4];
     readonly RadioButton[] tabs;
     readonly WindowsMediaSessions media;
@@ -19,7 +20,6 @@ public partial class PanelWindow : Window
     Rect workArea;
     bool bottom;
     bool musicPlaying;
-    double dockOffset = 74;
     int selected;
     int transition;
 
@@ -39,13 +39,12 @@ public partial class PanelWindow : Window
     internal event Action<IslandPreferences>? PreferencesChanged;
     internal event Action<IslandNotice>? NoticeRequested;
 
-    internal void Place(Rect area, bool dockAtBottom, bool volumeOpen = false)
+    internal void Place(Rect area, bool dockAtBottom)
     {
         workArea = area;
         bottom = dockAtBottom;
-        dockOffset = volumeOpen ? 135 : 74;
         Width = Math.Min(444, area.Width * .94) + 2 * ShadowMargin;
-        MaxHeight = Math.Max(1, area.Height - dockOffset + ShadowMargin);
+        MaxHeight = Math.Max(1, area.Height - DockOffset + ShadowMargin);
         MotionRoot.RenderTransformOrigin = new Point(.5, bottom ? 1 : 0);
         Align();
     }
@@ -56,8 +55,8 @@ public partial class PanelWindow : Window
             return;
 
         Left = workArea.Left + (workArea.Width - Width) / 2;
-        Top = bottom ? workArea.Bottom - dockOffset - ActualHeight + ShadowMargin
-            : workArea.Top + dockOffset - ShadowMargin;
+        Top = bottom ? workArea.Bottom - DockOffset - ActualHeight + ShadowMargin
+            : workArea.Top + DockOffset - ShadowMargin;
     }
 
     internal void OpenAt(Rect area, bool dockAtBottom)

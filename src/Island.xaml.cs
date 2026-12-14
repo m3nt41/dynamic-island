@@ -34,11 +34,12 @@ public partial class Island : Window
         InitializeComponent();
         fullscreen = new FullscreenMonitor(Dispatcher, ChangeFullscreen);
         pointer = new DesktopPointerMonitor(Dispatcher, DismissOnOutsideClick, EdgeChanged);
+        InitializeAudio();
         Position();
         SourceInitialized += (_, _) =>
         {
             ((HwndSource)PresentationSource.FromVisual(this)!).AddHook(OnDesktopMessage);
-            Dispatcher.InvokeAsync(fullscreen.Start, DispatcherPriority.ContextIdle);
+            Dispatcher.InvokeAsync(() => { fullscreen.Start(); StartAudio(); }, DispatcherPriority.ContextIdle);
         };
         DpiChanged += (_, _) => Dispatcher.InvokeAsync(Position, DispatcherPriority.Loaded);
         Pill.SizeChanged += (_, _) => DrawProfile();
@@ -49,7 +50,7 @@ public partial class Island : Window
         collapse.Tick += (_, _) =>
         {
             collapse.Stop();
-            if (Pill.IsMouseOver || Pill.ContextMenu.IsOpen || panel?.IsOpen == true ||
+            if (Pill.IsMouseOver || Pill.ContextMenu.IsOpen || panel?.IsOpen == true || VolumePopup.IsOpen ||
                 (!fullscreenBounds.IsEmpty && pointer.IsAtEdge))
                 return;
 
@@ -79,6 +80,7 @@ public partial class Island : Window
             edgeDwell.Stop();
             noticeExpiry.Stop();
             fullscreen.Stop();
+            StopAudio();
             pointer.Stop();
         };
     }
@@ -113,6 +115,7 @@ public partial class Island : Window
             return;
         var wasExpanded = expanded;
         expanded = open;
+        UpdateSpeaker();
         TimeLabel.FontSize = open ? 12 : 13;
         double from = Pill.Width, to = open ? 342 : 220;
         Pill.BeginAnimation(WidthProperty, null);
@@ -167,7 +170,7 @@ public partial class Island : Window
         Left = area.Left + (area.Width - Width) / 2;
         Top = bottom ? area.Bottom - Height - 16 : area.Top + 16;
         if (panel?.IsVisible == true)
-            panel.Place(area, bottom);
+            panel.Place(area, bottom, VolumePopup.IsOpen);
         WatchPointer();
     }
 
@@ -243,6 +246,7 @@ public partial class Island : Window
         hiding = false;
         collapse.Stop();
         minute.Stop();
+        CloseVolumeTray();
         Hide();
         ClearNotice();
         ResizeIsland(false, animateWidth: false);
@@ -262,7 +266,7 @@ public partial class Island : Window
             var top = preferences.DockedAtBottom ? fullscreenBounds.Bottom - depth : fullscreenBounds.Top;
             edge = new Rect(left, top, width, depth);
         }
-        pointer.Watch(edge, panel?.IsOpen == true);
+        pointer.Watch(edge, panel?.IsOpen == true || VolumePopup.IsOpen);
     }
 
     void EdgeChanged(bool inside)
@@ -313,7 +317,10 @@ public partial class Island : Window
 
     void TogglePanel(object sender, MouseButtonEventArgs e)
     {
+        if (!Pill.IsMouseOver || VolumeSpeaker.IsMouseOver || draggingVolume)
+            return;
         e.Handled = true;
+        CloseVolumeTray();
         if (panel?.IsOpen == true)
         {
             panel.Dismiss();
@@ -322,7 +329,7 @@ public partial class Island : Window
 
         if (panel is null)
         {
-            panel = new PanelWindow(preferences) { Owner = this };
+            panel = new PanelWindow(preferences, media, systemVolume) { Owner = this };
             panel.Dismissed += PanelDismissed;
             panel.Deactivated += (_, _) => Dispatcher.InvokeAsync(() =>
             {
@@ -330,12 +337,6 @@ public partial class Island : Window
                     inactive.Dismiss();
             }, DispatcherPriority.ContextIdle);
             panel.PreferencesChanged += ChangePreferences;
-            panel.PlayingTrackChanged += track =>
-            {
-                playingTrack = track;
-                if (IsVisible)
-                    RenderContent(DateTime.Now);
-            };
             panel.NoticeRequested += ShowNotice;
             panel.Closed += (_, _) => { panel = null; PanelDismissed(); };
         }
@@ -354,6 +355,10 @@ public partial class Island : Window
 
     void DismissOnOutsideClick(Point screenPoint, nint targetWindow)
     {
+        if (VolumePopup.IsOpen && !draggingVolume && !VolumeSpeaker.IsMouseOver &&
+            (PresentationSource.FromVisual(VolumeTray) is null ||
+                !new Rect(VolumeTray.RenderSize).Contains(VolumeTray.PointFromScreen(screenPoint))))
+            CloseVolumeTray();
         if (panel?.IsOpen != true)
             return;
 
@@ -370,7 +375,14 @@ public partial class Island : Window
 
     void HandlePanelKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && panel?.IsOpen == true)
+        if (e.Key != Key.Escape)
+            return;
+        if (VolumePopup.IsOpen)
+        {
+            CloseVolumeTray();
+            e.Handled = true;
+        }
+        else if (panel?.IsOpen == true)
         {
             e.Handled = true;
             panel.Dismiss();
@@ -383,6 +395,7 @@ public partial class Island : Window
             return;
 
         notice = message;
+        UpdateSpeaker();
         noticeExpiry.Stop();
         noticeExpiry.Start();
         RenderContent(DateTime.Now);
@@ -392,6 +405,7 @@ public partial class Island : Window
     {
         noticeExpiry.Stop();
         notice = null;
+        UpdateSpeaker();
         if (IsVisible)
             RenderContent(DateTime.Now);
     }

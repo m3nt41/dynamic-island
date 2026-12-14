@@ -2,98 +2,136 @@ using System;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Cortex.Media;
 
 namespace Cortex.Panels;
 
 public partial class MusicView : UserControl
 {
-    sealed record Track(string Name, string Artist, int Seconds, Color Tone, Brush Art)
-    {
-        public string DisplayLength => TimeSpan.FromSeconds(Seconds).ToString(@"m\:ss");
-    }
+    internal static readonly Color Tone = Color.FromRgb(175, 245, 212);
+    readonly WindowsMediaSessions media;
+    readonly SystemVolume volume;
+    readonly DispatcherTimer progress = new() { Interval = TimeSpan.FromSeconds(1) };
+    readonly Brush coverFallback;
+    MediaSessionState state = new();
+    bool updatingSeek, seeking, updatingVolume;
 
-    readonly Track[] tracks;
-    int current;
-    bool playing;
-    double audibleVolume = 60;
-
-    public MusicView()
+    internal MusicView(WindowsMediaSessions media, SystemVolume volume)
     {
+        this.media = media;
+        this.volume = volume;
         InitializeComponent();
-        tracks =
-        [
-            new("Marea", "Nara Sol", 32, Color.FromRgb(175, 245, 212), (Brush)FindResource("Cover0")),
-            new("Órbita", "Vega Luz", 24, Color.FromRgb(209, 189, 255), (Brush)FindResource("Cover1")),
-            new("Dunas", "Ángeles y los Viajeros", 24, Color.FromRgb(255, 202, 147), (Brush)FindResource("Cover2"))
-        ];
-        Queue.ItemsSource = tracks;
-        ShowTrack(0);
+        coverFallback = (Brush)FindResource("Cover0");
+        progress.Tick += (_, _) => RefreshProgress();
+        IsVisibleChanged += (_, _) => SyncProgressTimer();
+        Seek.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler((_, _) => seeking = true));
+        Seek.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(FinishSeek));
+        ShowMedia(media.State);
+        ShowVolume(volume.State);
     }
 
-    internal Color Tone => tracks[current].Tone;
-    internal event Action<Color>? ToneChanged;
-    internal event Action<string?>? PlayingTrackChanged;
-
-    void ShowTrack(int index)
+    internal void ShowMedia(MediaSessionState updated)
     {
-        current = index;
-        var track = tracks[index];
-        SourceLabel.Text = $"CORTEX / {index + 1:00}";
-        TrackName.Text = track.Name;
-        Artist.Text = track.Artist;
-        Cover.Background = track.Art;
-        Seek.Maximum = track.Seconds;
-        Seek.Value = 0;
+        if (state.Source != updated.Source || state.Title != updated.Title || state.Cover != updated.Cover || Cover.Background is null)
+            Cover.Background = updated.Cover is null ? coverFallback : new ImageBrush(updated.Cover) { Stretch = Stretch.UniformToFill };
+        state = updated;
+        SourceLabel.Text = updated.AppName.Length == 0 ? "WINDOWS" : updated.AppName;
+        TrackName.Text = updated.Title.Length == 0
+            ? updated.Source.Length == 0 ? "Sin sesión multimedia" : "Sin título"
+            : updated.Title;
+        Artist.Text = updated.Artist;
+        PlayButton.IsEnabled = updated.CanPlayPause;
+        PlayGlyph.Data = (Geometry)FindResource(updated.Playing ? "PauseIcon" : "PlayIcon");
+        AutomationProperties.SetName(PlayButton, updated.Playing ? "Pausar" : "Reproducir");
+        Previous.IsEnabled = updated.CanPrevious;
+        Next.IsEnabled = updated.CanNext;
+        Repeat.IsEnabled = updated.CanRepeat;
+        Repeat.IsChecked = updated.Repeating;
+        Seek.IsEnabled = updated.CanSeek;
+        SyncProgressTimer();
+    }
+
+    internal void ShowVolume(VolumeState? current)
+    {
+        updatingVolume = true;
+        Volume.IsEnabled = MuteButton.IsEnabled = current is not null;
+        var level = current?.AudibleLevel ?? 0;
+        if (!Volume.IsMouseCaptureWithin)
+            Volume.Value = level * 100;
+        VolumeLabel.Text = current is null ? "—" : $"{level * 100:0}%";
+        VolumeGlyph.Data = (Geometry)FindResource(VolumeIcon(current));
+        AutomationProperties.SetName(MuteButton, current?.Muted == true ? "Activar sonido" : "Silenciar");
+        updatingVolume = false;
+    }
+
+    internal static string VolumeIcon(VolumeState? state) => state is null || state.AudibleLevel == 0
+        ? "MuteIcon" : state.AudibleLevel < .5f ? "LowVolumeIcon" : "VolumeIcon";
+
+    void SyncProgressTimer()
+    {
+        progress.IsEnabled = IsVisible && state.Playing && state.Duration > TimeSpan.Zero;
+        RefreshProgress();
+    }
+
+    void RefreshProgress()
+    {
+        if (seeking)
+            return;
+        var elapsed = state.Position.TotalSeconds;
+        var total = Math.Max(0, state.Duration.TotalSeconds);
+        if (state.Playing && state.UpdatedAt != default && double.IsFinite(state.Rate))
+            elapsed += Math.Max(0, (DateTimeOffset.UtcNow - state.UpdatedAt).TotalSeconds) * state.Rate;
+
+        updatingSeek = true;
+        Seek.Maximum = total;
+        Seek.Value = Math.Clamp(elapsed, 0, total);
+        updatingSeek = false;
         ShowPosition();
-        var color = new SolidColorBrush(track.Tone);
-        color.Freeze();
-        Resources["PanelAccent"] = color;
-        ToneChanged?.Invoke(track.Tone);
-        if (playing)
-            PlayingTrackChanged?.Invoke(track.Name);
     }
-
-    void PreviousTrack(object sender, RoutedEventArgs e) => ShowTrack((current + tracks.Length - 1) % tracks.Length);
-    void NextTrack(object sender, RoutedEventArgs e) => ShowTrack((current + 1) % tracks.Length);
-    void PickTrack(object sender, RoutedEventArgs e)
-    {
-        if (((Button)sender).Tag is Track track)
-            ShowTrack(Array.IndexOf(tracks, track));
-    }
-
-    void PlayTrack(object sender, RoutedEventArgs e)
-    {
-        playing = !playing;
-        PlayGlyph.Data = (Geometry)FindResource(playing ? "PauseIcon" : "PlayIcon");
-        AutomationProperties.SetName(PlayButton, playing ? "Pausar" : "Reproducir");
-        PlayingTrackChanged?.Invoke(playing ? tracks[current].Name : null);
-    }
-
-    void SeekChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => ShowPosition();
 
     void ShowPosition()
     {
-        if (Remaining is null)
-            return;
-        Elapsed.Text = TimeSpan.FromSeconds(Seek.Value).ToString(@"mm\:ss");
-        Remaining.Text = "−" + TimeSpan.FromSeconds(Seek.Maximum - Seek.Value).ToString(@"mm\:ss");
+        Elapsed.Text = FormatDuration(Seek.Value);
+        Remaining.Text = Seek.Maximum == 0 ? "—" : "−" + FormatDuration(Seek.Maximum - Seek.Value);
     }
 
-    void ToggleQueue(object sender, RoutedEventArgs e) =>
-        Queue.Visibility = QueueButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    static string FormatDuration(double seconds)
+    {
+        var time = TimeSpan.FromSeconds(seconds);
+        return time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"mm\:ss");
+    }
+
+    async void PreviousTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(false);
+    async void NextTrack(object sender, RoutedEventArgs e) => await media.SkipAsync(true);
+    async void PlayTrack(object sender, RoutedEventArgs e) => await media.PlayPauseAsync();
+    async void RepeatTrack(object sender, RoutedEventArgs e) => await media.RepeatAsync(Repeat.IsChecked == true);
+
+    async void SeekChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (Remaining is null || updatingSeek)
+            return;
+        ShowPosition();
+        if (!seeking && Seek.IsEnabled)
+            await media.SeekAsync(TimeSpan.FromSeconds(Seek.Value));
+    }
+
+    async void FinishSeek(object sender, DragCompletedEventArgs e)
+    {
+        seeking = false;
+        if (!e.Canceled && Seek.IsEnabled)
+            await media.SeekAsync(TimeSpan.FromSeconds(Seek.Value));
+        else
+            RefreshProgress();
+    }
 
     void VolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (VolumeLabel is null)
-            return;
-        var muted = e.NewValue == 0;
-        VolumeLabel.Text = $"{e.NewValue:0}%";
-        VolumeGlyph.Data = (Geometry)FindResource(muted ? "MuteIcon" : "VolumeIcon");
-        AutomationProperties.SetName(MuteButton, muted ? "Activar sonido" : "Silenciar");
-        if (!muted)
-            audibleVolume = e.NewValue;
+        if (!updatingVolume && VolumeLabel is not null)
+            volume.SetLevel((float)e.NewValue / 100);
     }
 
-    void Mute(object sender, RoutedEventArgs e) => Volume.Value = Volume.Value == 0 ? audibleVolume : 0;
+    void Mute(object sender, RoutedEventArgs e) => volume.ToggleMute();
 }

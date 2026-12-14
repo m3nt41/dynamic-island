@@ -7,7 +7,7 @@ Se necesita el SDK de .NET 10 para Windows (https://dotnet.microsoft.com/downloa
 
     dotnet run --project src/Cortex.csproj -c Release
 
-La isla aparece encima de las ventanas del monitor principal. Con los ajustes iniciales muestra la hora y, al pasar el cursor, la fecha junto al reloj. Usa el botón derecho para moverla abajo, arriba o salir. No se instala al inicio.
+La isla aparece encima de las ventanas del monitor principal. Con los ajustes iniciales y sin reproducción activa, muestra la hora y, al pasar el cursor, la fecha junto al reloj. Usa el botón derecho para moverla abajo, arriba o salir. No se instala al inicio.
 
 ## Panel nativo
 
@@ -15,7 +15,13 @@ Haz clic en la isla para abrir Música, Enfoque, Avisos y Ajustes. Pulsa Escape,
 
 Posición, Contenido habitual y Reloj y calendario se aplican al instante. Cortex guarda estas preferencias y los controles de música y avisos en `%LOCALAPPDATA%\Cortex\preferences.json` y los recupera al iniciar.
 
-El reproductor y el historial usan datos de prueba. Puedes reproducir o cambiar la pista simulada y pulsar una fila de Avisos para ver el mensaje en la isla. Al terminar el aviso, la isla vuelve al contenido que corresponda en ese momento.
+El historial de avisos usa datos de prueba. Pulsa una fila para ver el mensaje en la isla. Al terminar el aviso, la isla vuelve al contenido que corresponda en ese momento.
+
+## Multimedia y volumen
+
+Música usa la sesión multimedia que Windows tiene seleccionada. El nombre del reproductor, el título, el artista, la portada y los botones disponibles dependen de lo que esa sesión publique. Windows habilita o deshabilita los controles según el reproductor. La cola solo aparece como control visual.
+
+Al expandir la isla aparece el altavoz si hay una salida de audio. Acerca el cursor para abrir la barra, arrastra el cerebro para ajustar el volumen o pulsa el altavoz para silenciar. La barra y el panel reflejan los cambios del dispositivo de salida multimedia predeterminado de Windows. La integración usa las API de Windows disponibles desde la compilación 19041.
 
 ## Pantalla completa
 

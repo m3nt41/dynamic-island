@@ -1,5 +1,7 @@
 <Window x:Class="Cortex.Island" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="clr-namespace:Cortex.Panels"
  Title="Cortex" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ResizeMode="NoResize" ShowActivated="False" Width="449" Height="51" FontFamily="Segoe UI" Foreground="White" PreviewKeyDown="HandlePanelKey">
+ <Window.Resources><ResourceDictionary Source="Panels/PanelTheme.xaml"/></Window.Resources>
  <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="220" Height="36" x:Name="Pill" Background="#01000000" MouseEnter="Expand" MouseLeave="Leave" MouseLeftButtonUp="TogglePanel">
   <Grid.LayoutTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3"/></Grid.LayoutTransform>
   <Grid.ContextMenu>
@@ -19,14 +21,33 @@
    StrokeDashCap="Round">
    <Path.Effect><DropShadowEffect Color="#65FFBC" ShadowDepth="0" BlurRadius="2"/></Path.Effect>
   </Path>
-  <Viewbox StretchDirection="DownOnly" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="48,0,30,0">
+  <Viewbox x:Name="Readout" StretchDirection="DownOnly" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="48,0,30,0">
    <StackPanel Orientation="Horizontal">
     <TextBlock x:Name="DateLabel" Foreground="#CCD5D8" VerticalAlignment="Center"/>
     <TextBlock x:Name="TimeLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </StackPanel>
   </Viewbox>
-  <Ellipse HorizontalAlignment="Right" Margin="0,0,16,0" Width="6" Height="6" Fill="#ADFFCA">
+  <Ellipse x:Name="StatusLamp" HorizontalAlignment="Right" Margin="0,0,16,0" Width="6" Height="6" Fill="#ADFFCA">
    <Ellipse.Effect><DropShadowEffect Color="#ADFFCA" ShadowDepth="0" BlurRadius="7"/></Ellipse.Effect>
   </Ellipse>
+  <Button x:Name="VolumeSpeaker" Style="{StaticResource IconButton}" Width="30" Height="32" Padding="5"
+   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="57,0,0,0" Visibility="Collapsed"
+   Click="MuteSystemVolume" MouseEnter="OpenVolumeTray" MouseLeave="ScheduleVolumeClose"
+   AutomationProperties.Name="Silenciar">
+   <ui:PanelIcon x:Name="SpeakerGlyph" Data="{StaticResource VolumeIcon}" Foreground="#D5DFE2" Width="19" Height="19"/>
+  </Button>
+  <Popup x:Name="VolumePopup" PlacementTarget="{Binding ElementName=VolumeSpeaker}" AllowsTransparency="True"
+   StaysOpen="True" HorizontalOffset="-49" Opened="VolumePopupChanged" Closed="VolumePopupChanged">
+   <Border x:Name="VolumeTray" Width="158" Height="25" Padding="12,0" CornerRadius="13" BorderThickness="1"
+    BorderBrush="#29FFFFFF" MouseEnter="KeepVolumeOpen" MouseLeave="ScheduleVolumeClose">
+    <Border.Background>
+     <LinearGradientBrush EndPoint="1,1"><GradientStop Color="#252C30"/><GradientStop Color="#101418" Offset="1"/></LinearGradientBrush>
+    </Border.Background>
+    <Slider x:Name="MiniVolume" Style="{StaticResource PanelSlider}" Tag="{StaticResource VolumeBrain}" Maximum="100"
+     AutomationProperties.Name="Volumen del sistema" ValueChanged="MiniVolumeChanged"
+     PreviewMouseLeftButtonDown="BeginVolumeDrag" PreviewMouseLeftButtonUp="EndVolumeDrag"
+     PreviewMouseMove="MoveVolumeDrag" LostMouseCapture="VolumeCaptureLost"/>
+   </Border>
+  </Popup>
  </Grid>
 </Window>

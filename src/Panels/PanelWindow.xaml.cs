@@ -4,24 +4,29 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Cortex.Media;
 
 namespace Cortex.Panels;
 
 public partial class PanelWindow : Window
 {
     const double ShadowMargin = 24;
-    const double DockOffset = 74;
     readonly FrameworkElement?[] views = new FrameworkElement[4];
     readonly RadioButton[] tabs;
+    readonly WindowsMediaSessions media;
+    readonly SystemVolume systemVolume;
     IslandPreferences preferences;
     Rect workArea;
     bool bottom;
+    double dockOffset = 74;
     int selected;
     int transition;
 
-    internal PanelWindow(IslandPreferences preferences)
+    internal PanelWindow(IslandPreferences preferences, WindowsMediaSessions media, SystemVolume systemVolume)
     {
         this.preferences = preferences;
+        this.media = media;
+        this.systemVolume = systemVolume;
         InitializeComponent();
         tabs = [Music, FocusTab, Notices, Settings];
         ShowTab(0, false);
@@ -31,15 +36,15 @@ public partial class PanelWindow : Window
     internal bool IsOpen { get; private set; }
     internal event Action? Dismissed;
     internal event Action<IslandPreferences>? PreferencesChanged;
-    internal event Action<string?>? PlayingTrackChanged;
     internal event Action<IslandNotice>? NoticeRequested;
 
-    internal void Place(Rect area, bool dockAtBottom)
+    internal void Place(Rect area, bool dockAtBottom, bool volumeOpen = false)
     {
         workArea = area;
         bottom = dockAtBottom;
+        dockOffset = volumeOpen ? 135 : 74;
         Width = Math.Min(444, area.Width * .94) + 2 * ShadowMargin;
-        MaxHeight = Math.Max(1, area.Height - DockOffset + ShadowMargin);
+        MaxHeight = Math.Max(1, area.Height - dockOffset + ShadowMargin);
         MotionRoot.RenderTransformOrigin = new Point(.5, bottom ? 1 : 0);
         Align();
     }
@@ -50,8 +55,8 @@ public partial class PanelWindow : Window
             return;
 
         Left = workArea.Left + (workArea.Width - Width) / 2;
-        Top = bottom ? workArea.Bottom - DockOffset - ActualHeight + ShadowMargin
-            : workArea.Top + DockOffset - ShadowMargin;
+        Top = bottom ? workArea.Bottom - dockOffset - ActualHeight + ShadowMargin
+            : workArea.Top + dockOffset - ShadowMargin;
     }
 
     internal void OpenAt(Rect area, bool dockAtBottom)
@@ -136,13 +141,13 @@ public partial class PanelWindow : Window
         tabs[index].IsChecked = true;
         Page.Content = views[index] ??= index switch
         {
-            0 => CreateMusic(),
+            0 => new MusicView(media, systemVolume),
             1 => new FocusView(),
             2 => CreateNotices(),
             _ => CreateSettings()
         };
-        if (Page.Content is MusicView music)
-            ApplyTone(music.Tone);
+        if (index == 0)
+            ApplyTone(MusicView.Tone);
         else
             ApplyTone(Color.FromRgb(173, 248, 216));
         MusicGlow.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -154,12 +159,16 @@ public partial class PanelWindow : Window
         Animate(PageOffset, TranslateTransform.YProperty, 5, 0, duration, .2, .8);
     }
 
-    MusicView CreateMusic()
+    internal void ShowMedia(MediaSessionState current)
     {
-        var player = new MusicView();
-        player.ToneChanged += ApplyTone;
-        player.PlayingTrackChanged += track => PlayingTrackChanged?.Invoke(track);
-        return player;
+        if (views[0] is MusicView music)
+            music.ShowMedia(current);
+    }
+
+    internal void ShowVolume(VolumeState? current)
+    {
+        if (views[0] is MusicView music)
+            music.ShowVolume(current);
     }
 
     NoticesView CreateNotices()

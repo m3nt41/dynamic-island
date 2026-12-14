@@ -15,6 +15,8 @@ public partial class Island : Window
 {
     const string Profile = "M22,0 C15,0 14,3 11,3 Q7,5 6,9 Q10,8 13,11 C-1,8 -4,24 5,26 C6,16 15,12 27,19 C38,25 42,10 31,10 C23,10 19,7 22,0 Z M28,22 C18,16 9,17 8,25 Q7,30 14,30 Q15,34 21,35 C17,27 23,23 28,22 Z M44,0 L27,0 C22,0 22,8 31,8 C45,8 43,24 32,24 C21,24 20,36 28,36 ";
     const uint SpiGetWorkArea = 0x0030;
+    const double WakeWidth = 300;
+    const double EdgeDepth = 20;
     const double HoverMargin = 4;
     readonly DispatcherTimer minute = new();
     readonly DispatcherTimer collapse = new() { Interval = TimeSpan.FromMilliseconds(180) };
@@ -356,8 +358,8 @@ public partial class Island : Window
             if (!screen.IsEmpty)
             {
                 var dpi = VisualTreeHelper.GetDpi(this);
-                var width = Math.Min(screen.Width * .65, (IsVisible ? Width : 230) * dpi.DpiScaleX);
-                var depth = (IsVisible ? 19 : 12) * dpi.DpiScaleY;
+                var width = Math.Min(screen.Width * .65, (IsVisible ? Width : WakeWidth) * dpi.DpiScaleX);
+                var depth = EdgeDepth * dpi.DpiScaleY;
                 var bottom = preferences.DockedAtBottom;
                 if (IsVisible && fullscreenBounds.IsEmpty)
                 {

@@ -20,3 +20,10 @@ Comprueba dotnet --list-sdks. Si falta .NET 10 SDK, guía al usuario a la descar
 - Revisión visual del cerebro completada. El entrante superior izquierdo coincide con el SVG en reposo y expandido. La comparación al 100, 125 y 150 % no mostró recorte de la ventana ni diferencias de contorno en esa zona. Se conserva el trazado aprobado.
 - Pantalla completa completada. Ocultación sin muesca, reaparición expandida desde el borde, contracción al salir y cambios directos entre pistas y avisos de prueba. Verificado en ambos anclajes del monitor principal.
 - Siguiente etapa funcional. Conectar las sesiones multimedia de Windows y el volumen, con actualizaciones por eventos.
+
+## Punto de reanudación
+
+- Base de la etapa multimedia: `35ae3e3` en `main`. Release pasó en Windows con ambos anclajes, panel, preferencias y pantalla completa. La muestra con la isla oculta registró 0 ms de CPU en 12 s.
+- El reproductor y el volumen todavía son simulados en esa base. El siguiente trabajo es usar la sesión activa de GSMTC y el dispositivo de salida predeterminado de Core Audio, incluidas sus notificaciones de cambios.
+- Conservar el contorno, los tiempos y el área interactiva de la isla. El altavoz aparece al expandirla. El control de volumen usa el cerebro como tirador y conserva la captura durante el arrastre. No registrar flechas globales.
+- Antes de publicar la etapa, probar Release con una sesión real, un cambio externo de volumen y los casos sin sesión o dispositivo. Restaurar el volumen usado en pruebas y conservar localmente los archivos independientes del logotipo.
